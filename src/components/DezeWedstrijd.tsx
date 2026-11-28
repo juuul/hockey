@@ -48,7 +48,7 @@ export function WedstrijdAfsluitenKnop({ kort = false }: { kort?: boolean }) {
   const [vraag, setVraag] = useState<'afsluiten' | null>(null)
   return (
     <>
-      <button className="btn btn-primary" onClick={() => setVraag('afsluiten')}>{wedstrijd.bewerkt ? 'Opnieuw afsluiten' : kort ? 'Afsluiten' : 'Wedstrijd afsluiten'}</button>
+      <button className="btn btn-primary" onClick={() => setVraag('afsluiten')}>{wedstrijd.bewerkt ? 'Opnieuw afsluiten' : kort ? 'Afsluiten' : 'Wedstrijd opslaan'}</button>
       {vraag === 'afsluiten' && (
         <WedstrijdModal
           titel={`${wedstrijd.bewerkt ? 'Opnieuw afsluiten' : 'Afsluiten'}: ${score.wij} – ${score.zij}`}
