@@ -1,8 +1,16 @@
-import { Club, GespeeldeWedstrijd, Player } from './types'
+import { Club, GespeeldeWedstrijd, Player, ProgrammaItem } from './types'
 
 export function vandaag(): string {
   const d = new Date()
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+// Eerstvolgende wedstrijd in het programma die nog niet is gespeeld (afgesloten wedstrijd op die datum tegen die club)
+export function volgendeProgrammaWedstrijd(programma: ProgrammaItem[], wedstrijden: GespeeldeWedstrijd[], vandaagStr: string): ProgrammaItem | undefined {
+  return [...programma]
+    .sort((a, b) => a.datum.localeCompare(b.datum))
+    .find(p => p.soort === 'wedstrijd' && (p.tot || p.datum) >= vandaagStr
+      && !(p.clubId && wedstrijden.some(w => w.datum === p.datum && w.clubId === p.clubId)))
 }
 
 export function datumTekst(datum: string): string {

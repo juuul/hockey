@@ -2,7 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useRef } from 'r
 import { indeling, klokMs, klokTerug, logBij, SpeeltijdMoment, speeltijden } from '../speeltijd'
 import { Club, GespeeldeWedstrijd, ProgrammaItem, isOpstelling, leesOpstelling, OpstellingNaam, OPSTELLINGEN_PER_SPELVORM, Player, Position, Shootout, Spelvorm, spelvormVan, veldPosities, heeftKeeper, Wissel, WedstrijdInfo } from '../types'
 import { nieuweOpstelling as lootOpstelling, resetTellers, stempelInkomers, haalUitVeld, zetMeedoen as zetMeedoenIn, plaatsIn as plaatsInOpstelling, pasOpstellingAan, pasSpelvormAan, naamBezet, verplaatsSpelers } from '../opstelling'
-import { vandaag, vindClub } from '../historie'
+import { vandaag, vindClub, volgendeProgrammaWedstrijd } from '../historie'
 import { lees, OPSLAG, schrijf, teamOpslag } from '../opslag'
 import { Alles, GEEN_VERWIJDERD, Lokaal, naarRecords, nieuweIds, pbId, perSoort, Soort, spelersToepassen, Verwijderd, voorkeurenUit } from '../sync'
 import { SyncStatus, useTeamSync } from './useTeamSync'
@@ -463,6 +463,21 @@ export function HockeyProvider({ children, teamId = null, magBewerken = true, de
   useEffect(() => {
     if (wedstrijd.afgesloten && magBewerken && wedstrijd.datum && wedstrijd.datum < vandaag()) nieuweWedstrijd()
   }, [wedstrijd.afgesloten, wedstrijd.datum, magBewerken])
+
+  // De eerstvolgende programmawedstrijd staat vanzelf klaar als 'Deze wedstrijd' (beheerders). Alleen een lege of verlopen
+  // klaargezette wedstrijd wordt vervangen; een open wedstrijd, een handmatig ingevulde of een bewust gekozen latere
+  // wedstrijd (Op het veld zetten) blijft staan.
+  useEffect(() => {
+    if (!magBewerken || wedstrijd.afgesloten || wedstrijd.bewerkt) return
+    if (score.wij + score.zij > 0 || timer.opgebouwd > 0 || timer.gestartOp !== null) return
+    const volgende = volgendeProgrammaWedstrijd(programma, wedstrijden, vandaag())
+    if (!volgende || volgende.id === wedstrijd.programmaId) return
+    const leeg = !wedstrijd.programmaId && !wedstrijd.clubId && !wedstrijd.datum
+    const huidig = wedstrijd.programmaId ? programma.find(p => p.id === wedstrijd.programmaId) : undefined
+    const verlopen = !!wedstrijd.programmaId && (!huidig || volgendeProgrammaWedstrijd([huidig], wedstrijden, vandaag()) === undefined)
+    if (!leeg && !verlopen) return
+    zetWedstrijd({ datum: volgende.datum, clubId: volgende.clubId || null, thuis: volgende.thuis, programmaId: volgende.id })
+  }, [programma, wedstrijden, wedstrijd, score, timer, magBewerken])
 
   const wijzigWedstrijd = (id: string, info: WedstrijdInfo, tegenstander: string, stand?: OpgeslagenStand) =>
     setWedstrijden(wedstrijden.map(w => (w.id === id && info.clubId
