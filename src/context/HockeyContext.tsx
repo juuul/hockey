@@ -464,6 +464,16 @@ export function HockeyProvider({ children, teamId = null, magBewerken = true, de
     if (wedstrijd.afgesloten && magBewerken && wedstrijd.datum && wedstrijd.datum < vandaag()) nieuweWedstrijd()
   }, [wedstrijd.afgesloten, wedstrijd.datum, magBewerken])
 
+  // Een dag later wordt een wedstrijd waar iets op staat (stand of klok) maar die niet is afgesloten vanzelf opgeslagen
+  // (beheerders); daarna begint hij hierboven als nieuwe wedstrijd en komt de volgende klaar te staan. Zonder tegenstander
+  // kan hij niet worden opgeslagen en blijft hij staan.
+  useEffect(() => {
+    if (!magBewerken || wedstrijd.afgesloten || !wedstrijd.datum || wedstrijd.datum >= vandaag() || !wedstrijd.clubId) return
+    if (score.wij + score.zij === 0 && timer.opgebouwd === 0 && timer.gestartOp === null) return
+    const club = clubs.find(c => c.id === wedstrijd.clubId)
+    if (club) wedstrijdAfsluiten(wedstrijd, club.naam)
+  }, [wedstrijd, score, timer, clubs, magBewerken])
+
   // De eerstvolgende programmawedstrijd staat vanzelf klaar als 'Deze wedstrijd' (beheerders). Alleen een lege of verlopen
   // klaargezette wedstrijd wordt vervangen; een open wedstrijd, een handmatig ingevulde of een bewust gekozen latere
   // wedstrijd (Op het veld zetten) blijft staan.
