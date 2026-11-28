@@ -19,7 +19,7 @@ import './Instellingen.css'
 export type LinkSoort = 'uitnodiging' | 'wachtwoord' | 'aanmelding' | 'kijk' | 'aanvraag' | 'toegang' | 'bevestigen'
 export type AccountStart = { soort: LinkSoort; token: string } | null
 
-type InstellingMenu = 'teams' | 'teaminstellingen' | 'verzamelen' | 'weergave' | 'account' | 'aanvragen' | 'beheer' | 'globaal' | 'planning'
+type InstellingMenu = 'teams' | 'teaminstellingen' | 'verzamelen' | 'weergave' | 'aanvragen' | 'beheer' | 'globaal' | 'planning'
 type Weergave = ({ soort: 'hoofd' } | { soort: 'team'; id: string } | { soort: 'aanmelden'; keuze: 'bestaand' | 'nieuw'; stap?: 1 | 2 | 3 } | { soort: 'gebruik' | InstellingMenu } | { soort: LinkSoort; token: string }) & { terugNaar?: InstellingMenu }
 
 const ROLLEN: Rol[] = ['beheerder', 'kijker']
@@ -39,7 +39,7 @@ export default function Instellingen({ start, startGebruikt, naarDashboard }: { 
     document.querySelector('.content')?.scrollTo(0, 0)
   }, [weergave.soort])
   useEffect(() => {
-    if (!gebruiker) setWeergave(w => ['team', 'gebruik', 'teams', 'teaminstellingen', 'verzamelen', 'account', 'aanvragen', 'beheer', 'globaal', 'planning'].includes(w.soort) ? { soort: 'hoofd' } : w)
+    if (!gebruiker) setWeergave(w => ['team', 'gebruik', 'teams', 'teaminstellingen', 'verzamelen', 'aanvragen', 'beheer', 'globaal', 'planning'].includes(w.soort) ? { soort: 'hoofd' } : w)
   }, [gebruiker?.id])
 
   // Een link uit een mail wordt één keer geopend (niet opnieuw bij de volgende keer dit tabblad)
@@ -64,7 +64,6 @@ export default function Instellingen({ start, startGebruikt, naarDashboard }: { 
     : weergave.soort === 'teaminstellingen' ? 'Teaminstellingen'
     : weergave.soort === 'verzamelen' ? 'Verzameltijd'
     : weergave.soort === 'weergave' ? 'Weergave'
-    : weergave.soort === 'account' ? 'Account'
     : weergave.soort === 'aanvragen' ? 'Aanvragen'
     : weergave.soort === 'beheer' ? 'Beheer'
     : weergave.soort === 'globaal' ? 'Algemene verzameltijden'
@@ -90,7 +89,6 @@ export default function Instellingen({ start, startGebruikt, naarDashboard }: { 
         {weergave.soort === 'teaminstellingen' && beheert && <TeamInstellingen key={actiefTeam?.id} />}
         {weergave.soort === 'verzamelen' && beheert && <VerzamelenInstellen key={actiefTeam!.id} team={actiefTeam!} />}
         {weergave.soort === 'weergave' && <Weergave />}
-        {weergave.soort === 'account' && gebruiker && <Account gebruiker={gebruiker} klaar={() => setWeergave({ soort: 'hoofd' })} />}
         {weergave.soort === 'aanvragen' && gebruiker && <AanvragenKaart />}
         {weergave.soort === 'globaal' && gebruiker?.superadmin && <VerzamelenInstellen />}
         {weergave.soort === 'planning' && gebruiker?.superadmin && <PlanningDocumenten />}
@@ -246,10 +244,13 @@ function Overzicht({ gebruiker, openTeam, openMenu }: { gebruiker: Gebruiker; op
       {beheert && <MenuRegel tekst="Teaminstellingen" open={() => openMenu('teaminstellingen')} />}
       {beheert && <MenuRegel tekst="Verzameltijd" sub="Automatisch berekend" open={() => openMenu('verzamelen')} />}
       <MenuRegel tekst="Weergave" sub={THEMAS.find(t => t.id === leesThema())?.naam} open={() => openMenu('weergave')} />
-      <MenuRegel tekst="Account" open={() => openMenu('account')} />
       {gebruiker.superadmin && <MenuRegel tekst="Beheer" open={() => openMenu('beheer')} />}
     </div>
     {gebruiker.gast && <button className="btn btn-secondary" onClick={() => { uitloggen(); tel('meekijken-gestopt') }}>Stoppen met meekijken</button>}
+    {!gebruiker.gast && <>
+      <button className="btn btn-secondary" onClick={() => { uitloggen(); tel('uitgelogd') }}>Uitloggen</button>
+      <p className="account-uitleg">Ingelogd als {gebruiker.name || gebruiker.email} · <a href="./privacy.html" target="_blank" rel="noreferrer">Privacy</a> · <a href="./voorwaarden.html" target="_blank" rel="noreferrer">Gebruiksvoorwaarden</a></p>
+    </>}
     <Melding tekst={fout} fout />
   </div>
 }
@@ -364,18 +365,6 @@ function TeamInstellingen() {
         catch (err) { setFout(foutTekst(err)); setResetVraag(null) }
       }}
     />}
-  </>
-}
-
-function Account({ gebruiker, klaar }: { gebruiker: Gebruiker; klaar: () => void }) {
-  const { uitloggen } = useAccount()
-  return <>
-    <Kaart titel="Je account">
-      <div className="account-wie"><span className="account-wie-naam">{gebruiker.name || gebruiker.email}</span>{gebruiker.name && <span className="account-wie-sub">{gebruiker.email}</span>}</div>
-      {gebruiker.superadmin && <p className="account-uitleg">Superadmin</p>}
-      <button className="btn btn-secondary" onClick={() => { uitloggen(); tel('uitgelogd'); klaar() }}>Uitloggen</button>
-    </Kaart>
-    <p className="account-uitleg"><a href="./privacy.html" target="_blank" rel="noreferrer">Privacy</a> · <a href="./voorwaarden.html" target="_blank" rel="noreferrer">Gebruiksvoorwaarden</a></p>
   </>
 }
 
