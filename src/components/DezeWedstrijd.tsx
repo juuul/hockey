@@ -44,11 +44,13 @@ export default function DezeWedstrijd() {
 
 // Wedstrijd afsluiten (beheerders): op het Dashboard (onder de vouw) en bij Historie → Deze wedstrijd
 export function WedstrijdAfsluitenKnop({ kort = false }: { kort?: boolean }) {
-  const { score, wedstrijd, wedstrijdAfsluiten } = useHockey()
+  const { score, clubs, wedstrijd, wedstrijdAfsluiten } = useHockey()
   const [vraag, setVraag] = useState<'afsluiten' | null>(null)
+  const tegenstander = clubs.find(c => c.id === wedstrijd.clubId)?.naam
   return (
     <>
       <button className="btn btn-primary" onClick={() => setVraag('afsluiten')}>{wedstrijd.bewerkt ? 'Opnieuw afsluiten' : kort ? 'Afsluiten' : 'Wedstrijd opslaan'}</button>
+      {!kort && <span className="wedstrijd-kaart-info afsluiten-tegenstander">{tegenstander ? `Tegen ${tegenstander}` : 'Tegenstander nog niet gekozen'}</span>}
       {vraag === 'afsluiten' && (
         <WedstrijdModal
           titel={`${wedstrijd.bewerkt ? 'Opnieuw afsluiten' : 'Afsluiten'}: ${score.wij} – ${score.zij}`}

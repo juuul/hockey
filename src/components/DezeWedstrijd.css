@@ -93,3 +93,7 @@
 .deze-wedstrijd-rij .btn {
   flex: 1 1 auto;
 }
+
+.afsluiten-tegenstander {
+  text-align: center;
+}
