@@ -33,16 +33,9 @@ function veldenVan(w, officieel) {
   return { datum: w.getString("datum"), spelen: w.getString("spelen"), thuis, tegenstander: w.getString(thuis ? "uitNaam" : "thuisNaam"), locatie: w.getString("locatie"), locatieAdres: w.getString("locatieAdres") }
 }
 function kalendersVoor(app, team, officieel) {
-  let kalenders = json(team, "planningKalenders")
-  if (!Array.isArray(kalenders)) {
-    const club = app.findFirstRecordByData("catalogus_clubs", "bronId", officieel.getString("clubBronId"))
-    // Alleen ondubbelzinnige jeugdprofielen automatisch kiezen. Andere klassen
-    // hebben verschillende kalenders; de beheerder kiest dan expliciet.
-    kalenders = app.findRecordsByFilter("catalogus_kalenders", "seizoen = {:s} && district = {:d} && (spelvorm = {:v} || ({:v} = 'Veld' && spelvorm = 'Zaal'))", "", 0, 0, { s: officieel.getString("seizoen"), d: club.getString("district"), v: officieel.getString("spelvorm") })
-      .filter(k => (json(k, "autoLeeftijden") || []).includes(officieel.getString("leeftijd")) && !/landelijk|super|subtop|topklasse/i.test(officieel.getString("klasse")))
-      .map(k => k.id)
-  }
-  return kalenders
+  // Standaard alleen Match Center: voorlopige speeldagen uitsluitend na een expliciete keuze (Speeldagen plannen).
+  const kalenders = json(team, "planningKalenders")
+  return Array.isArray(kalenders) ? kalenders : []
 }
 function synchroniseer(app, team) {
   const officieel = app.findRecordById("catalogus_teams", team.getString("officieelTeam"))

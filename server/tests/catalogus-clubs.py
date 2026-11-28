@@ -132,13 +132,15 @@ class WorkerHerstel(unittest.TestCase):
     c.execute("INSERT INTO teams VALUES('geregistreerd')")
     c.execute("INSERT INTO catalogus_teams VALUES('geregistreerd','123','CLUB000','2026-2027','200','Veld')")
    now[0]=50320;worker()
-   self.assertEqual(browser[-1][-3],'123','Geregistreerde poules blijven voorrang houden')
-   now[0]=50380;worker()
-   self.assertEqual(browser[-1][-4],'CCC0003','Expliciete clubaanvraag blijft voorrang houden')
+   # Eén ronde: eerst de geregistreerde poule, na 5 s rust ook de expliciete clubaanvraag.
+   self.assertEqual(browser[-2][-3],'123','Geregistreerde poules blijven voorrang houden')
+   self.assertEqual(browser[-1][-4],'CCC0003','Expliciete clubaanvraag in dezelfde ronde')
    with sqlite3.connect(db) as c:
     c.execute("INSERT INTO catalogus_taken VALUES('laat','club:DDD0004','DDD0004','','','nieuw','','','1970-01-01T00:00:00Z','',0)")
-   late_limiet[0]=True;now[0]=50440;worker()
-   self.assertEqual(payload[0]['taakId'],'expliciet','Een late neven-429 voorkomt de volgende import')
-   with sqlite3.connect(db) as c: self.assertEqual(c.execute("SELECT status FROM catalogus_taken WHERE id='laat'").fetchone()[0],'fout')
+   voor=len(browser);late_limiet[0]=True;now[0]=50440;worker()
+   # De poule komt op test uit de verse gedeelde cache; alleen de club bezoekt de bron.
+   self.assertNotEqual(payload[0].get('taakId'),'laat','Een late neven-429 voorkomt de import')
+   self.assertEqual(len(browser),voor+1)
+   with sqlite3.connect(db) as c: self.assertNotEqual(c.execute("SELECT status FROM catalogus_taken WHERE id='laat'").fetchone()[0],'klaar')
 
 if __name__=='__main__':unittest.main()

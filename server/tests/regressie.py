@@ -184,7 +184,7 @@ def bron():
             if (vandaag and vandaag[0]['status'] != 'bezig') or time.time() > eind or datetime.now(ZONE).hour < 5:
                 break
             time.sleep(10)  # vandaag nog niet opgehaald: meteen wachten op de minuutwerker
-        echt = lees(pilot, "SELECT status, code, klaar, omgeving FROM runs WHERE sleutel=? AND bron='browser' ORDER BY id DESC LIMIT 1", (sleutel,))
+        echt = lees(pilot, "SELECT status, code, klaar, omgeving FROM runs WHERE sleutel=? AND bron='browser' AND status != 'bezig' ORDER BY id DESC LIMIT 1", (sleutel,))
         grens = dict((r['sleutel'], r['waarde']) for r in lees(pilot, 'SELECT sleutel, waarde FROM grenzen'))
         if echt and echt[0]['status'] == 'fout':
             fouten.append(f"{t['naam']}: laatste echte ophaalpoging bij hockey.nl mislukt (HTTP {echt[0]['code'] or '?'})")

@@ -180,6 +180,7 @@ export interface ProgrammaItem {
   begeleider2: string;
   rijders?: string[]; // per auto: '' = nog te bepalen, anders ouder van speler-id; oud '-' wordt als leeg behandeld
   notitie: string;
+  handmatig?: boolean; // zelf toegevoegd via Datum toevoegen: nooit door bron- of opschoonacties weghalen of overschrijven
 }
 
 export const NIET_NODIG = '-';

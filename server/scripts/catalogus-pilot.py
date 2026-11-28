@@ -1,5 +1,5 @@
 """Begrensde poulepilot. Leest PocketBase alleen; schrijft eigen meet-/cachegegevens."""
-from datetime import datetime, timedelta
+from datetime import datetime
 import html
 import json
 import os
@@ -41,10 +41,10 @@ def wijzigingen(pad, data):
 
 
 class Pilot:
-    def __init__(self, pad, omgeving, dagbudget=24):
-        if type(dagbudget) is not int or not 1 <= dagbudget <= 288:
-            raise ValueError('Ongeldig bronbudget')
-        self.dagbudget = dagbudget
+    # Geen dag- of aantalslimiet: alleen 5 s rust tussen bronbezoeken en een pauze na 401/403/429.
+    # Test hergebruikt een verse productieophaling (max. 10 min oud); productie haalt altijd vers op.
+    def __init__(self, pad, omgeving):
+        self.cache_leeftijd = 600 if omgeving == 'test' else 0
         pad.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         self.omgeving = omgeving
         self.c = sqlite3.connect(pad)
@@ -66,34 +66,19 @@ class Pilot:
             self.c.execute('INSERT OR REPLACE INTO club_wachttijd VALUES(?,?)', (sleutel, max(vanaf, self.club_vanaf(sleutel))))
 
     def taken(self, poules, nu=None):
+        # Elke ronde alle geregistreerde poules, de langst niet gecontroleerde eerst.
         nu = time.time() if nu is None else nu
-        moment = datetime.fromtimestamp(nu, ZONE)
-        middernacht = moment.replace(hour=0,minute=0,second=0,microsecond=0).timestamp()
-        for t in sorted(poules, key=lambda t: self.c.execute(
-                'SELECT coalesce(max(begonnen),0) FROM runs WHERE omgeving=? AND sleutel=?',
-                (self.omgeving,t['sleutel'])).fetchone()[0]):
-            eerder = self.c.execute('SELECT 1 FROM runs WHERE sleutel=? LIMIT 1',
-                                    (t['sleutel'],)).fetchone()
-            # Ook een eerdere eerste opname of een oud avond-/ochtendslot telt
-            # mee: een roosterwijziging mag niet nog een dagcontrole veroorzaken.
-            gedaan = self.c.execute('''SELECT 1 FROM runs WHERE omgeving=? AND sleutel=?
-                AND (slot=? OR (begonnen>=? AND begonnen<=?)) LIMIT 1''',
-                (self.omgeving,t['sleutel'],'dag:'+moment.date().isoformat(),middernacht,nu)).fetchone()
-            if gedaan or ((moment.hour,moment.minute)<(5,0) and eerder):
-                continue
-            gedeeld = self.c.execute("SELECT 1 FROM runs WHERE sleutel=? AND bron='browser' AND begonnen>=? AND begonnen<=? LIMIT 1", (t['sleutel'],middernacht,nu)).fetchone()
-            # Een andere omgeving heeft deze poule vandaag al geprobeerd.
-            # Gebruik haar broncache, of wacht na een mislukking tot morgen.
-            if gedeeld and self.cache(t,nu) is None:
-                continue
-            return [{**t,'slot':'dag:'+moment.date().isoformat()}]
-        return []
+        slot = 'dag:' + datetime.fromtimestamp(nu, ZONE).date().isoformat()
+        return [{**t,'slot':slot} for t in sorted(poules, key=lambda t: self.c.execute(
+            'SELECT coalesce(max(begonnen),0) FROM runs WHERE omgeving=? AND sleutel=?',
+            (self.omgeving,t['sleutel'])).fetchone()[0])]
 
     def cache(self, taak, nu=None):
         nu = time.time() if nu is None else nu
-        middernacht = datetime.fromtimestamp(nu,ZONE).replace(hour=0,minute=0,second=0,microsecond=0).timestamp()
+        if not self.cache_leeftijd:
+            return None
         row = self.c.execute('SELECT inhoud FROM cache WHERE sleutel=? AND opgehaald>=?',
-                             (taak['sleutel'],min(nu-7200,middernacht))).fetchone()
+                             (taak['sleutel'],nu-self.cache_leeftijd)).fetchone()
         return json.loads(row[0]) if row else None
 
     def mag_ophalen(self, nu=None):
@@ -105,16 +90,7 @@ class Pilot:
         grenzen = dict(self.c.execute('SELECT sleutel,waarde FROM grenzen'))
         laatste_klaar = self.c.execute("SELECT coalesce(max(klaar),0) FROM runs WHERE bron='browser'").fetchone()[0]
         # Ook na een lang bronbezoek vijf volle seconden rust, gedeeld tussen omgevingen.
-        vanaf = max(grenzen.get('pauzeTot',0), max(grenzen.get('laatsteBezoek',0),laatste_klaar)+5)
-        middernacht = datetime.fromtimestamp(nu,ZONE).replace(hour=0,minute=0,second=0,microsecond=0)
-        totaal = self.c.execute("SELECT count(*) FROM runs WHERE bron='browser' AND begonnen>=?", (middernacht.timestamp(),)).fetchone()[0]
-        # De eenmalige aanvulling mag na afronden het gewone dagbudget niet
-        # opgebruikt laten lijken. De gezamenlijke bovengrens blijft wel 288.
-        gewoon = (self.c.execute("SELECT count(*) FROM runs WHERE bron='browser' AND slot NOT LIKE 'aanvulling:%' AND begonnen>=?", (middernacht.timestamp(),)).fetchone()[0]
-                  if self.dagbudget == 24 else totaal)
-        if totaal >= 288 or gewoon >= self.dagbudget:
-            vanaf = max(vanaf, (middernacht + timedelta(days=1)).timestamp())
-        return vanaf
+        return max(grenzen.get('pauzeTot',0), max(grenzen.get('laatsteBezoek',0),laatste_klaar)+5)
 
     def begin(self, taak, bron, nu=None):
         nu = time.time() if nu is None else nu

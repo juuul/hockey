@@ -38,10 +38,7 @@ spec.loader.exec_module(aanvulling_module)
 aanvulconfig = aanvulling_module.configuratie(basis)
 aanvulling = (aanvulling_module.Aanvulling(ROOT / 'planning_documenten' / 'catalogus-aanvulling.db', args.omgeving, aanvulconfig)
               if aanvulconfig else None)
-# Alleen de expliciet aangevraagde vijfminutenronde krijgt dit eigen budget.
-# Het is geen bekend KNHB-quotum. Zonder actieve ronde blijft de pilot op 24.
-dagbudget = 288 if aanvulling and aanvulling.actief else 24
-pilot = pilot_module.Pilot(pilot_pad, args.omgeving, dagbudget=dagbudget) if (basis / 'catalogus-pilot.actief').is_file() and not args.clubs else None
+pilot = pilot_module.Pilot(pilot_pad, args.omgeving) if (basis / 'catalogus-pilot.actief').is_file() and not args.clubs else None
 # Test en productie bezoeken nooit tegelijkertijd de wedstrijdbron.
 (ROOT / 'planning_documenten').mkdir(parents=True, exist_ok=True, mode=0o700)
 bron_lock = open(ROOT / 'planning_documenten' / '.catalogus-bron.lock', 'a')
@@ -59,7 +56,7 @@ spec.loader.exec_module(bron_module)
 meting_pad = ROOT / 'planning_documenten' / 'catalogus-bronmetingen.db'
 # Oude productie-images blijven het oude protocol gebruiken tot de migratie expliciet is uitgerold.
 club_schema = club_module.beschikbaar(bron_pad)
-limiter = pilot or (pilot_module.Pilot(pilot_pad, args.omgeving, dagbudget=dagbudget) if club_schema and args.clubs and (basis / 'catalogus-pilot.actief').is_file() else None)
+limiter = pilot or (pilot_module.Pilot(pilot_pad, args.omgeving) if club_schema and args.clubs and (basis / 'catalogus-pilot.actief').is_file() else None)
 club_herstel = limiter is not None and club_schema
 # Expliciet per omgeving én alleen met gedeelde bronbegrenzing activeren.
 sessie_opties = bron_module.sessie_opties(basis) if limiter else []
@@ -114,7 +111,11 @@ for taak in taken:
             pb('catalogus-taakstatus', taak['id'], 'fout', club_module.iso(vanaf))
             continue
     if limiter and data is None and not limiter.mag_ophalen():
-        continue
+        # Alleen de korte rust afwachten; bij een bronpauze (401/403/429) overslaan.
+        wacht = limiter.volgende_poging() - time.time()
+        if wacht > 10:
+            continue
+        time.sleep(max(wacht, 0))
     meting = limiter.begin(taak, 'cache' if data is not None else 'browser') if limiter else None
     if taak['id']:
         pb('catalogus-taakstatus', taak['id'], 'bezig')

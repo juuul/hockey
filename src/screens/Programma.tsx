@@ -30,7 +30,7 @@ const LEEG_ITEM = (inst: TeamInstellingen, profiel: string): ProgrammaItem => {
   const [begeleider1, begeleider2] = begeleidingPlekken({ thuis: true, begeleider1: '', begeleider2: '' }, profiel, inst)
   return {
   id: pbId(), datum: vandaag(), tot: '', soort: 'wedstrijd', clubId: '', tegenstander: '', thuis: true,
-  verzamelModus: 'automatisch', verzamelen: '', verzamelDatum: '', reisMinuten: null, locatieAdres: '', spelen: '', fruit: '', begeleider1, begeleider2, notitie: '',
+  verzamelModus: 'automatisch', verzamelen: '', verzamelDatum: '', reisMinuten: null, locatieAdres: '', spelen: '', fruit: '', begeleider1, begeleider2, notitie: '', handmatig: true,
   }
 }
 
