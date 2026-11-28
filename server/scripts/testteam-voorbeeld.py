@@ -5,10 +5,28 @@ import hashlib
 import json
 import os
 import sqlite3
+from datetime import date, timedelta
 from pathlib import Path
 
 
-def exporteer(database, bronteam, doelteam):
+def verschuif(programma, vandaag=None):
+    """Schuift alle datums met hele weken op, zodat de middelste wedstrijd in de huidige week valt (helft verleden, helft toekomst)."""
+    wedstrijden = sorted(p['datum'][:10] for p in programma if p['soort'] == 'wedstrijd' and p['datum'])
+    if not wedstrijden:
+        return
+    vandaag = vandaag or date.today()
+    dagen = ((vandaag - date.fromisoformat(wedstrijden[len(wedstrijden) // 2])).days // 7) * 7
+    def schuif(tekst):
+        return (date.fromisoformat(tekst[:10]) + timedelta(days=dagen)).isoformat() + tekst[10:] if tekst else tekst
+    for p in programma:
+        for veld in ('datum', 'tot', 'verzamelDatum'):
+            p[veld] = schuif(p[veld])
+        for veld in ('bronBasis', 'bronPlanning'):
+            if isinstance(p[veld], dict) and p[veld].get('datum'):
+                p[veld]['datum'] = schuif(p[veld]['datum'])
+
+
+def exporteer(database, bronteam, doelteam, verschuiven=True):
     db = sqlite3.connect(Path(database).resolve().as_uri() + '?mode=ro', uri=True)
     db.row_factory = sqlite3.Row
     def rows(tabel, velden):
@@ -38,6 +56,8 @@ def exporteer(database, bronteam, doelteam):
         p.update(notitie='Fictieve testplanning' if p['soort'] == 'wedstrijd' else 'Geen wedstrijd', rijders=[], bronWijziging=None, locatieAdres='', reisMinuten=None, verzamelModus='automatisch')
         if p['soort'] == 'wedstrijd' and not p['thuis'] and p['fruit']:
             p['rijders'] = [p['fruit']] + [''] * ((len(fake) + 3) // 4 - 1)
+    if verschuiven:
+        verschuif(programma)
     record = db.execute('SELECT stand FROM standen WHERE team=?', (bronteam,)).fetchone()
     oud = json.loads(record['stand']) if record else {}
     standspelers = {}
@@ -56,8 +76,9 @@ if __name__ == '__main__':
     parser.add_argument('--bronteam', required=True)
     parser.add_argument('--doelteam', required=True)
     parser.add_argument('--output', required=True)
+    parser.add_argument('--niet-verschuiven', action='store_true', help='Datums ongewijzigd laten (standaard schuiven ze mee naar de huidige week)')
     args = parser.parse_args()
-    data = exporteer(args.database, args.bronteam, args.doelteam)
+    data = exporteer(args.database, args.bronteam, args.doelteam, not args.niet_verschuiven)
     # Uitsluitend gegenereerde, gesaneerde testdata. Geen echte spelersnamen worden ingelezen.
     with open(args.output, 'x', encoding='utf-8') as f:
         json.dump(data, f, ensure_ascii=False)
