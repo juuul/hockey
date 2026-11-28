@@ -464,6 +464,18 @@ export function HockeyProvider({ children, teamId = null, magBewerken = true, de
     if (wedstrijd.afgesloten && magBewerken && wedstrijd.datum && wedstrijd.datum < vandaag()) nieuweWedstrijd()
   }, [wedstrijd.afgesloten, wedstrijd.datum, magBewerken])
 
+  // Herstel: staat er een lege wedstrijd met precies de stand van een vandaag opgeslagen wedstrijd, dan is de afgesloten-markering
+  // verloren gegaan (bv. een ander toestel schreef een oude stand terug). Zet hem terug, zodat de uitslag vandaag blijft staan.
+  useEffect(() => {
+    if (!magBewerken || wedstrijd.afgesloten || wedstrijd.bewerkt || wedstrijd.clubId || wedstrijd.datum) return
+    if (score.wij + score.zij === 0) return
+    const dag = vandaag()
+    const w = wedstrijden.find(x => x.datum === dag && x.wij === score.wij && x.zij === score.zij && !x.scoreNietBijgehouden)
+    if (!w) return
+    const uitProgramma = programma.find(p => p.datum === w.datum && p.clubId === w.clubId)
+    zetWedstrijd({ datum: w.datum, clubId: w.clubId, thuis: w.thuis, programmaId: uitProgramma?.id ?? '', afgesloten: w.id })
+  }, [wedstrijd, score, wedstrijden, programma, magBewerken])
+
   // Een dag later wordt een wedstrijd waar iets op staat (stand of klok) maar die niet is afgesloten vanzelf opgeslagen
   // (beheerders); daarna begint hij hierboven als nieuwe wedstrijd en komt de volgende klaar te staan. Zonder tegenstander
   // kan hij niet worden opgeslagen en blijft hij staan.
