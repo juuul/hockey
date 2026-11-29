@@ -351,3 +351,10 @@ a.prog-locatie:focus-visible { outline: 2px solid var(--rand-blauw); outline-off
   padding-left: 9px;
   border-left: 2px solid var(--rand-sterk);
 }
+
+/* Zaal: meerdere wedstrijden van één dag op één kaart */
+.prog-zaalwedstrijd {
+  border-top: 1px solid var(--rand);
+  padding-top: 8px;
+  margin-top: 8px;
+}

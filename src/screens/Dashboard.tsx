@@ -9,6 +9,7 @@ import ScorerModal from '../components/ScorerModal'
 import { WedstrijdAfsluitenKnop } from '../components/DezeWedstrijd'
 import KiesDoelpuntWeg, { scorersVan } from '../components/KiesDoelpuntWeg'
 import { tel } from '../statistiek'
+import { volgendeProgrammaWedstrijd } from '../historie'
 import { sorteerWissels, veldKleuren } from '../opstelling'
 import { klokMs, wisselbeurt } from '../speeltijd'
 import './Dashboard.css'
@@ -16,7 +17,12 @@ import './Dashboard.css'
 export default function Dashboard({ naarInstellingen }: { naarInstellingen: () => void }) {
   const { gebruiker } = useAccount()
   const { doelpuntenBijhouden, speeltijdBijhouden } = useHockey()
-  const { spelers, wisselingen, wissel, resetWissels, nieuweOpstelling, verplaats, plaatsIn, score, scoor, haalDoelpuntWeg, resetScore, doelpunten, spelvorm, opstelling, magBewerken, magBeheren, afgesloten, wedstrijd, clubs, weerOpenen, nieuweWedstrijd, speeltijdLog, timer } = useHockey()
+  const { spelers, wisselingen, wissel, resetWissels, nieuweOpstelling, verplaats, plaatsIn, score, scoor, haalDoelpuntWeg, resetScore, doelpunten, spelvorm, opstelling, magBewerken, magBeheren, afgesloten, wedstrijd, clubs, weerOpenen, nieuweWedstrijd, speeltijdLog, timer, programma, wedstrijden } = useHockey()
+  // Na opslaan nog een wedstrijd op dezelfde dag (zaal): de knop noemt die tegenstander
+  const volgendeOpDag = wedstrijd.afgesloten && wedstrijd.datum
+    ? volgendeProgrammaWedstrijd(programma.filter(p => p.datum === wedstrijd.datum && p.id !== wedstrijd.programmaId), wedstrijden, wedstrijd.datum)
+    : undefined
+  const volgendeVandaag = volgendeOpDag ? clubs.find(c => c.id === volgendeOpDag.clubId)?.naam || volgendeOpDag.tegenstander || 'de volgende tegenstander' : ''
   const [modus, setModus] = useState<'wissel' | 'verplaats'>('wissel')
   type Selectie = { id: string; positie: Position; inVeld: boolean } | { leeg: Position }
   const [selectie, setSelectie] = useState<Selectie | null>(null)
@@ -229,7 +235,7 @@ export default function Dashboard({ naarInstellingen }: { naarInstellingen: () =
       {wedstrijd.afgesloten && magBeheren && (
         <>
           <p className="kijker-melding">De wedstrijd is afgesloten en opgeslagen. De uitslag blijft vandaag hier staan.</p>
-          <button className="btn btn-primary" onClick={() => { nieuweWedstrijd(); tel('nieuwe-wedstrijd') }}>Nieuwe wedstrijd</button>
+          <button className="btn btn-primary" onClick={() => { nieuweWedstrijd(); tel('nieuwe-wedstrijd') }}>{volgendeVandaag ? `Volgende wedstrijd: tegen ${volgendeVandaag}` : 'Nieuwe wedstrijd'}</button>
           <button className="btn btn-secondary" onClick={() => { weerOpenen(); tel('wedstrijd-heropend') }}>Wedstrijd weer openen</button>
         </>
       )}

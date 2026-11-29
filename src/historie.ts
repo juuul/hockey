@@ -7,8 +7,9 @@ export function vandaag(): string {
 
 // Eerstvolgende wedstrijd in het programma die nog niet is gespeeld (afgesloten wedstrijd op die datum tegen die club)
 export function volgendeProgrammaWedstrijd(programma: ProgrammaItem[], wedstrijden: GespeeldeWedstrijd[], vandaagStr: string): ProgrammaItem | undefined {
+  // Op datum en daarbinnen op aanvang: bij zaal staat na de eerste wedstrijd van de dag de tweede klaar
   return [...programma]
-    .sort((a, b) => a.datum.localeCompare(b.datum))
+    .sort((a, b) => a.datum.localeCompare(b.datum) || (a.spelen || '99:99').localeCompare(b.spelen || '99:99'))
     .find(p => p.soort === 'wedstrijd' && (p.tot || p.datum) >= vandaagStr
       && !(p.clubId && wedstrijden.some(w => w.datum === p.datum && w.clubId === p.clubId)))
 }

@@ -8,13 +8,14 @@ import { autoPlekken, rijdenTekst } from '../rijden'
 import { thuisUitBekend, thuisUitTekst } from '../programmaLocatie'
 import { programmaBronLink, programmaAfwijkingen } from '../programmaBron'
 import { begeleidingProfiel, begeleidingStandaard, begeleidingPlekken, kiesTaak } from '../begeleiding'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import VerzameltijdBerekenen from '../components/VerzameltijdBerekenen'
 import WedstrijdLocatie from '../components/WedstrijdLocatie'
 import Speeldagen from '../components/Speeldagen'
 import { useHockey } from '../context/HockeyContext'
 import { useAccount } from '../context/AccountContext'
-import { begeleidingTekst, NIET_NODIG, ProgrammaItem } from '../types'
+import { begeleidingTekst, isZaal, NIET_NODIG, ProgrammaItem } from '../types'
+import { eigenHal, opDatumEnTijd, perDag, postcode, taakItem } from '../zaaldag'
 import { foutTekst, pb, type TeamInstellingen } from '../server'
 import { datumTekst, vandaag } from '../historie'
 import { pbId } from '../sync'
@@ -39,7 +40,11 @@ export default function Programma({ naarDashboard }: { naarDashboard: () => void
   const { programma, bewaarProgramma, spelers, clubs, magBeheren: magBewerken, wedstrijd, zetWedstrijd, allesResetten, score, timer, wedstrijden, afgesloten, spelvorm } = useHockey()
   const { mijnKinderen, zetMijnKinderen, teamInstellingen, actiefTeam } = useAccount()
   const profiel = begeleidingProfiel(spelvorm, actiefTeam?.naam, actiefTeam?.expand?.officieelTeam?.spelvorm)
-  const metBegeleiding = (p: ProgrammaItem) => { const [begeleider1, begeleider2] = begeleidingPlekken(p, profiel, teamInstellingen); return { ...p, begeleider1, begeleider2 } }
+  // Zaal: wedstrijden per dag op één kaart; taken volgen de hal (eigen hal of elders), niet thuis/uit
+  const zaal = isZaal(spelvorm) || actiefTeam?.expand?.officieelTeam?.spelvorm === 'Zaal'
+  const clubPostcode = useClubPostcode(zaal ? actiefTeam?.expand?.officieelTeam?.clubBronId : undefined)
+  const taak = (p: ProgrammaItem) => (zaal ? taakItem(p, clubPostcode) : p)
+  const metBegeleiding = (p: ProgrammaItem) => { const [begeleider1, begeleider2] = begeleidingPlekken(taak(p), profiel, teamInstellingen); return { ...p, begeleider1, begeleider2 } }
   const [planningOpen, setPlanningOpen] = useState(false)
   const [bewerk, setBewerk] = useState<ProgrammaItem | null>(null)
   const [standaardOpen, setStandaardOpen] = useState(false)
@@ -69,12 +74,12 @@ export default function Programma({ naarDashboard }: { naarDashboard: () => void
     if (p.soort !== 'wedstrijd') return uit
     if (mijnKinderen.includes(p.fruit)) uit.push('fruit')
     if (mijnKinderen.includes(p.begeleider1) || mijnKinderen.includes(p.begeleider2)) uit.push('begeleiding')
-    if (autoPlekken(p, spelers.length).some(id => mijnKinderen.includes(id))) uit.push('rijden')
+    if (autoPlekken(taak(p), spelers.length).some(id => mijnKinderen.includes(id))) uit.push('rijden')
     return uit
   }
 
   const vandaagStr = vandaag()
-  const gesorteerd = [...programma].sort((a, b) => a.datum.localeCompare(b.datum))
+  const gesorteerd = [...programma].sort(opDatumEnTijd)
   const komend = gesorteerd.filter(p => (p.tot || p.datum) >= vandaagStr)
   const geweest = gesorteerd.filter(p => (p.tot || p.datum) < vandaagStr).reverse()
   // Al gespeeld (afgesloten): de wedstrijd die net is afgesloten, of een opgeslagen wedstrijd op die datum tegen die club
@@ -96,8 +101,9 @@ export default function Programma({ naarDashboard }: { naarDashboard: () => void
     </div>
   )
 
-  const kaart = (p: ProgrammaItem, isGeweest = false) => {
+  const kaart = (p: ProgrammaItem, isGeweest = false, dag: ProgrammaItem[] = [p]) => {
     const mijn = beurten(p)
+    const hal = zaal ? eigenHal(p, clubPostcode) : null
     const datum = p.tot ? `${datumTekst(p.datum)} – ${datumTekst(p.tot)}` : datumTekst(p.datum)
     const inhoud = p.soort === 'vrij' ? (
       <>
@@ -111,25 +117,38 @@ export default function Programma({ naarDashboard }: { naarDashboard: () => void
       <>
         <div className="prog-kop">
           <span className="prog-datum">{datum}</span>
-          <span className={`prog-waar ${thuisUitBekend(p) ? p.thuis ? 'thuis' : 'uit' : 'onbekend'}`}>{thuisUitTekst(p)}</span>
-          {p.id === volgendeId && <span className="prog-label volgende">Volgende</span>}
+          {zaal
+            ? hal !== null && <span className={`prog-waar ${hal ? 'thuis' : 'uit'}`}>{hal ? 'Eigen hal' : 'Elders'}</span>
+            : <span className={`prog-waar ${thuisUitBekend(p) ? p.thuis ? 'thuis' : 'uit' : 'onbekend'}`}>{thuisUitTekst(p)}</span>}
+          {dag.some(x => x.id === volgendeId) && <span className="prog-label volgende">Volgende</span>}
         </div>
-        {gespeeld(p)
-          ? <div className="prog-klaar">✅ Gespeeld {gespeeld(p)!.wij} – {gespeeld(p)!.zij}</div>
-          : p.id === wedstrijd.programmaId && <div className="prog-klaar">✅ Staat nu klaar onder 🏑</div>}
-        <div className={`prog-tegen ${clubNaam(p) ? '' : 'onbekend'}`}>{clubNaam(p) || 'Tegenstander nog niet bekend'}</div>
-        <ProgrammaTijd item={p} bewaar={bewaarProgramma} bewerkbaar={magBewerken} />
+        {zaal ? <>
+          <ProgrammaTijd item={p} bewaar={bewaarProgramma} bewerkbaar={magBewerken} />
+          {dag.map(w => <div key={w.id} className="prog-zaalwedstrijd">
+            <div className={`prog-tegen ${clubNaam(w) ? '' : 'onbekend'}`}>{w.spelen ? `${w.spelen} · ` : ''}{clubNaam(w) || 'Tegenstander nog niet bekend'}</div>
+            {gespeeld(w)
+              ? <div className="prog-klaar">✅ Gespeeld {gespeeld(w)!.wij} – {gespeeld(w)!.zij}</div>
+              : w.id === wedstrijd.programmaId && <div className="prog-klaar">✅ Staat nu klaar onder 🏑</div>}
+            {magBewerken && dag.length > 1 && knoppen(w, isGeweest)}
+          </div>)}
+        </> : <>
+          {gespeeld(p)
+            ? <div className="prog-klaar">✅ Gespeeld {gespeeld(p)!.wij} – {gespeeld(p)!.zij}</div>
+            : p.id === wedstrijd.programmaId && <div className="prog-klaar">✅ Staat nu klaar onder 🏑</div>}
+          <div className={`prog-tegen ${clubNaam(p) ? '' : 'onbekend'}`}>{clubNaam(p) || 'Tegenstander nog niet bekend'}</div>
+          <ProgrammaTijd item={p} bewaar={bewaarProgramma} bewerkbaar={magBewerken} />
+        </>}
         <div className={`prog-regel ${mijn.includes('fruit') ? 'mijn' : ''}`}>
           <span aria-hidden="true">🍎</span><span>fruit: {naam(p.fruit) || '–'}</span>
         </div>
         <div className={`prog-regel ${mijn.includes('begeleiding') ? 'mijn' : ''}`}>
           <span aria-hidden="true">🏑</span>
-          <span>begeleiding: {!p.thuis && metBegeleiding(p).begeleider1 === NIET_NODIG && metBegeleiding(p).begeleider2 === NIET_NODIG
+          <span>begeleiding: {!taak(p).thuis && metBegeleiding(p).begeleider1 === NIET_NODIG && metBegeleiding(p).begeleider2 === NIET_NODIG
             ? profiel === 'o11' ? 'n.v.t.' : ['o9', 'o78'].includes(profiel) ? 'de thuisclub regelt dit' : begeleidingTekst(metBegeleiding(p), naam)
             : begeleidingTekst(metBegeleiding(p), naam)}</span>
         </div>
-        {!p.thuis && <div className={`prog-regel ${mijn.includes('rijden') ? 'mijn' : ''}`}>
-          <span aria-hidden="true">🚗</span><span>rijden: {rijdenTekst(autoPlekken(p, spelers.length), naam)}</span>
+        {!taak(p).thuis && <div className={`prog-regel ${mijn.includes('rijden') ? 'mijn' : ''}`}>
+          <span aria-hidden="true">🚗</span><span>rijden: {rijdenTekst(autoPlekken(taak(p), spelers.length), naam)}</span>
         </div>}
         {p.bronPlanning && !p.bronId && <div className="prog-regel">{p.bronPlanning.spelvorm} · {p.bronPlanning.status === 'reserve' ? 'Reservedag — alleen als nodig' : p.bronPlanning.status === 'slotdag' ? 'Voorlopige slotdag' : p.bronPlanning.spelvorm === 'Zaal' ? 'Mogelijke zaal-speeldag' : 'Voorlopige speeldag'} {p.bronPlanning.omschrijving && !/^\d+$/.test(p.bronPlanning.omschrijving) ? ` · ${p.bronPlanning.omschrijving}` : ''}</div>}
         <WedstrijdLocatie locatie={p.locatie} adres={p.locatieAdres} />
@@ -139,10 +158,12 @@ export default function Programma({ naarDashboard }: { naarDashboard: () => void
         {mijn.length > 0 && (
           <div className="prog-labels">{mijn.map(b => <span key={b} className="prog-label mijn">Jij: {b}</span>)}</div>
         )}
-        {magBewerken && knoppen(p, isGeweest)}
+        {magBewerken && (zaal && dag.length > 1
+          ? <div className="prog-knoppenrij"><button className="btn btn-secondary" onClick={() => setBewerk(p)}>✏️ Taken en tijden van deze dag</button></div>
+          : knoppen(p, isGeweest))}
       </>
     )
-    const klasse = `prog-kaart ${p.soort} ${mijn.length ? 'mijn' : ''} ${isGeweest ? 'geweest' : ''} ${p.id === volgendeId ? 'volgende' : ''}`
+    const klasse = `prog-kaart ${p.soort} ${mijn.length ? 'mijn' : ''} ${isGeweest ? 'geweest' : ''} ${dag.some(x => x.id === volgendeId) ? 'volgende' : ''}`
     return <div key={p.id} className={klasse}>{inhoud}</div>
   }
 
@@ -176,7 +197,9 @@ export default function Programma({ naarDashboard }: { naarDashboard: () => void
 
       {programma.length === 0 && <p className="prog-uitleg midden">Nog geen programma.{magBewerken ? ' Voeg de eerste datum toe.' : ''}</p>}
       {programma.length > 0 && <h2 className="section-title">{toonGeweest ? 'Geweest (nieuwste eerst)' : 'Nog te spelen'}</h2>}
-      {(toonGeweest ? zichtbaar(geweest) : zichtbaar(komend)).map(p => kaart(p, toonGeweest))}
+      {zaal
+        ? perDag(toonGeweest ? zichtbaar(geweest) : zichtbaar(komend)).map(dag => [...dag].sort(opDatumEnTijd)).map(dag => kaart(dag[0], toonGeweest, dag))
+        : (toonGeweest ? zichtbaar(geweest) : zichtbaar(komend)).map(p => kaart(p, toonGeweest))}
       {programma.length > 0 && (toonGeweest ? zichtbaar(geweest) : zichtbaar(komend)).length === 0 && (
         <p className="prog-uitleg midden">
           {alleenMijn ? (toonGeweest ? 'Geen eerdere beurten van jouw kind.' : 'Geen beurten meer voor jouw kind.') : toonGeweest ? 'Nog niets geweest.' : 'Alles is gespeeld.'}
@@ -184,7 +207,7 @@ export default function Programma({ naarDashboard }: { naarDashboard: () => void
       )}
 
       {kiesKind && <KindKiezen gekozen={mijnKinderen} onKlaar={ids => { zetMijnKinderen(ids); tel('kind-gekozen'); setKiesKind(false) }} onClose={() => setKiesKind(false)} />}
-      {bewerk && <ProgrammaModal start={bewerk} onClose={() => setBewerk(null)} />}
+      {bewerk && <ProgrammaModal start={bewerk} clubPostcode={zaal ? clubPostcode : null} onClose={() => setBewerk(null)} />}
       {standaardOpen && <StandaardBegeleiding onClose={() => setStandaardOpen(false)} />}
       {klaarVraag && (
         <ResetModal
@@ -231,20 +254,36 @@ function KindKiezen({ gekozen, onKlaar, onClose }: { gekozen: string[]; onKlaar:
 
 const NIEUWE_CLUB = '__nieuw__'
 
-function ProgrammaModal({ start, onClose }: { start: ProgrammaItem; onClose: () => void }) {
+// Postcode van de eigen club (openbare catalogus), om bij zaal de eigen hal te herkennen
+function useClubPostcode(clubBronId?: string) {
+  const [code, setCode] = useState('')
+  useEffect(() => {
+    if (!clubBronId) return
+    let actief = true
+    pb.collection('catalogus_clubs').getFirstListItem<{ adres?: string }>(pb.filter('bronId = {:b}', { b: clubBronId }), { fields: 'adres' })
+      .then(c => { if (actief) setCode(postcode(c.adres)) })
+      .catch(() => {})
+    return () => { actief = false }
+  }, [clubBronId])
+  return code
+}
+
+function ProgrammaModal({ start, clubPostcode = null, onClose }: { start: ProgrammaItem; clubPostcode?: string | null; onClose: () => void }) {
   useTerug(true, onClose)
   const { spelers, clubs, programma, clubToevoegen, bewaarProgramma, verwijderProgramma, spelvorm } = useHockey()
   const { teamInstellingen, actiefTeam } = useAccount()
   const profiel = begeleidingProfiel(spelvorm, actiefTeam?.naam, actiefTeam?.expand?.officieelTeam?.spelvorm)
   const fluitLabel = ['o78', 'o9', 'o10', 'o11', 'zaal-o8'].includes(profiel) ? '🏑 Spelbegeleiding' : '🏑 Scheidsrechter'
+  // Zaal: taken volgen de hal (eigen hal of elders); het opgeslagen thuis/uit uit de bron blijft ongewijzigd
+  const taak = (x: ProgrammaItem) => (clubPostcode === null ? x : taakItem(x, clubPostcode))
   const [p, setP] = useState<ProgrammaItem>(() => {
-    const [begeleider1, begeleider2] = begeleidingPlekken(start, profiel, teamInstellingen)
+    const [begeleider1, begeleider2] = begeleidingPlekken(taak(start), profiel, teamInstellingen)
     return { ...start, begeleider1, begeleider2 }
   })
   // Thuis/uit omzetten: begeleidingsplekken zonder gekozen ouder volgen de standaard van het team
   const zetThuis = (thuis: boolean) => {
     const vrij = (id: string) => id === NIET_NODIG ? '' : id
-    const [begeleider1, begeleider2] = begeleidingPlekken({ thuis, begeleider1: vrij(p.begeleider1), begeleider2: vrij(p.begeleider2) }, profiel, teamInstellingen)
+    const [begeleider1, begeleider2] = begeleidingPlekken({ thuis: taak({ ...p, thuis, locatieAdres: '' }).thuis, begeleider1: vrij(p.begeleider1), begeleider2: vrij(p.begeleider2) }, profiel, teamInstellingen)
     setP({ ...p, thuis, locatieAdres: '', begeleider1, begeleider2 })
   }
   const [bronFout, setBronFout] = useState('')
@@ -259,7 +298,7 @@ function ProgrammaModal({ start, onClose }: { start: ProgrammaItem; onClose: () 
 
   const opslaan = () => {
     if (!tijdenGeldig(p)) return
-    let item = { ...p, spelen: tijdWaarde(p.spelen) || '', ...verzamelKeuze(p, berekening.voorstel), reisMinuten: null, rijders: autoPlekken(p, spelers.length) }
+    let item = { ...p, spelen: tijdWaarde(p.spelen) || '', ...verzamelKeuze(p, berekening.voorstel), reisMinuten: null, rijders: autoPlekken(taak(p), spelers.length) }
     if (p.soort === 'wedstrijd' && nieuweClub !== null && nieuweClub.trim()) {
       const id = clubToevoegen(nieuweClub)
       item = { ...item, clubId: id, tegenstander: nieuweClub.trim() }
@@ -288,7 +327,7 @@ function ProgrammaModal({ start, onClose }: { start: ProgrammaItem; onClose: () 
     return (
       <label className="prog-veld">
         {label}
-        <select className="modal-input" value={p[veld]} onChange={e => setP(kiesTaak(p, veld, e.target.value, profiel, teamInstellingen, spelers.length))}>
+        <select className="modal-input" value={p[veld]} onChange={e => setP({ ...kiesTaak(taak(p), veld, e.target.value, profiel, teamInstellingen, spelers.length), thuis: p.thuis })}>
           {fruit ? (
             <option value="">Nog niemand</option>
           ) : (
@@ -369,12 +408,12 @@ function ProgrammaModal({ start, onClose }: { start: ProgrammaItem; onClose: () 
               {spelerSelect('🍎 Fruit', 'fruit')}
               {spelerSelect(`${fluitLabel} 1`, 'begeleider1')}
               {spelerSelect(`${fluitLabel} 2`, 'begeleider2')}
-              {!p.thuis && <>
-                {autoPlekken(p, spelers.length).map((id, i) => <label className="prog-veld" key={i}>
+              {!taak(p).thuis && <>
+                {autoPlekken(taak(p), spelers.length).map((id, i) => <label className="prog-veld" key={i}>
                   🚗 Auto {i + 1}
-                  <select className="modal-input" value={id} onChange={e => setP(kiesTaak(p, i, e.target.value, profiel, teamInstellingen, spelers.length))}>
+                  <select className="modal-input" value={id} onChange={e => setP({ ...kiesTaak(taak(p), i, e.target.value, profiel, teamInstellingen, spelers.length), thuis: p.thuis })}>
                     <option value="">Nog te bepalen</option>
-                    {[...spelerKeuzes].sort((a, b) => telRijden(a.id) - telRijden(b.id) || a.naam.localeCompare(b.naam)).map(s => <option key={s.id} value={s.id} disabled={s.id !== id && autoPlekken(p, spelers.length).includes(s.id)}>Ouder van {s.naam} · 🚗 {telRijden(s.id)}×</option>)}
+                    {[...spelerKeuzes].sort((a, b) => telRijden(a.id) - telRijden(b.id) || a.naam.localeCompare(b.naam)).map(s => <option key={s.id} value={s.id} disabled={s.id !== id && autoPlekken(taak(p), spelers.length).includes(s.id)}>Ouder van {s.naam} · 🚗 {telRijden(s.id)}×</option>)}
                     {id && id !== NIET_NODIG && !spelers.some(s => s.id === id) && <option value={id}>Eerder gekozen ouder (niet meer in team)</option>}
                   </select>
                 </label>)}
