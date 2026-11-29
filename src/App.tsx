@@ -13,7 +13,7 @@ import Shootout from './screens/Shootout'
 import Verversen from './components/Verversen'
 import { OPSLAG } from './opslag'
 import { useTerug } from './terug'
-import { heeftShootouts } from './types'
+import { heeftShootouts, standaardSpelvorm } from './types'
 import './App.css'
 import { automatischVerversen, herstelScrollNaUpdate, verversAppVersie } from './appVerversen'
 
@@ -136,7 +136,7 @@ function OvernemenVraag() {
 // Per team een eigen set gegevens: bij een ander team begint de app-state opnieuw (key).
 // Het gekozen tabblad staat hierboven, zodat je na inloggen of van team wisselen op dezelfde plek blijft
 function MetTeam() {
-  const { gebruiker, actiefTeamId, magBewerken, teamInstellingen } = useAccount()
+  const { gebruiker, actiefTeamId, actiefTeam, magBewerken, teamInstellingen } = useAccount()
   const demo = !gebruiker
   // Na verversen op hetzelfde tabblad blijven (per browsertabblad; een nieuwe keer openen begint op het Dashboard)
   const [screen, zetScreen] = useState<Scherm>(() => {
@@ -163,7 +163,7 @@ function MetTeam() {
   }, [])
 
   return (
-    <HockeyProvider key={demo ? 'demo' : actiefTeamId ?? 'lokaal'} teamId={demo ? null : actiefTeamId} magBewerken={magBewerken} demo={demo} doelpuntenBijhouden={teamInstellingen.doelpuntenBijhouden} speeltijdBijhouden={teamInstellingen.speeltijdBijhouden}>
+    <HockeyProvider key={demo ? 'demo' : actiefTeamId ?? 'lokaal'} teamId={demo ? null : actiefTeamId} magBewerken={magBewerken} demo={demo} doelpuntenBijhouden={teamInstellingen.doelpuntenBijhouden} speeltijdBijhouden={teamInstellingen.speeltijdBijhouden} standaard={demo ? null : standaardSpelvorm(actiefTeam?.expand?.officieelTeam?.leeftijd, actiefTeam?.expand?.officieelTeam?.spelvorm)}>
       <AppContent screen={screen} setScreen={setScreen} start={start} startGebruikt={() => setStart(null)} />
     </HockeyProvider>
   )

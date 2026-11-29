@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useRef } from 'react'
 import { indeling, klokMs, klokTerug, logBij, SpeeltijdMoment, speeltijden } from '../speeltijd'
-import { Club, GespeeldeWedstrijd, ProgrammaItem, isOpstelling, leesOpstelling, OpstellingNaam, OPSTELLINGEN_PER_SPELVORM, Player, Position, Shootout, Spelvorm, spelvormVan, veldPosities, heeftKeeper, Wissel, WedstrijdInfo } from '../types'
+import { Club, GespeeldeWedstrijd, ProgrammaItem, isOpstelling, leesOpstelling, OpstellingNaam, OPSTELLINGEN_PER_SPELVORM, Player, Position, Shootout, Spelvorm, spelvormVan, veldPosities, heeftKeeper, isZaal, Wissel, WedstrijdInfo } from '../types'
 import { nieuweOpstelling as lootOpstelling, resetTellers, stempelInkomers, haalUitVeld, zetMeedoen as zetMeedoenIn, plaatsIn as plaatsInOpstelling, pasOpstellingAan, pasSpelvormAan, naamBezet, verplaatsSpelers } from '../opstelling'
 import { vandaag, vindClub, volgendeProgrammaWedstrijd } from '../historie'
 import { lees, OPSLAG, schrijf, teamOpslag } from '../opslag'
@@ -103,10 +103,11 @@ interface ProviderProps {
   teamId?: string | null
   magBewerken?: boolean
   demo?: boolean // niet ingelogd: alles werkt, alleen op deze telefoon; een lege telefoon begint met voorbeeldgegevens
+  standaard?: Spelvorm | null // spelvorm bij het gekoppelde officiële team (leeftijd en veld/zaal)
 }
 
 // Met een team: eigen opslag per team en synchroniseren met de server. Zonder team: alleen deze telefoon
-export function HockeyProvider({ children, teamId = null, magBewerken = true, demo = false, doelpuntenBijhouden = false, speeltijdBijhouden = true }: ProviderProps) {
+export function HockeyProvider({ children, teamId = null, magBewerken = true, demo = false, doelpuntenBijhouden = false, speeltijdBijhouden = true, standaard = null }: ProviderProps) {
   const P = teamOpslag(teamId)
   // Niet ingelogd en nog niets op deze telefoon: beginnen met de voorbeeldgegevens (daarna gewoon zelf aan te passen)
   const leesOfVoorbeeld = <T,>(sleutel: string, voorbeeld: () => T, leeg: T): T =>
@@ -162,7 +163,7 @@ export function HockeyProvider({ children, teamId = null, magBewerken = true, de
     if (bekend) return bekend
     // Vorige versie bewaarde alleen de spelvorm (9 of 6)
     const oudeSpelvorm = localStorage.getItem(`${P}_spelvorm`)
-    return OPSTELLINGEN_PER_SPELVORM[oudeSpelvorm ? (JSON.parse(oudeSpelvorm) as Spelvorm) : 11][0]
+    return OPSTELLINGEN_PER_SPELVORM[oudeSpelvorm ? (JSON.parse(oudeSpelvorm) as Spelvorm) : standaard ?? 11][0]
   })
   const spelvorm = spelvormVan(opstelling)
   const posities = veldPosities(opstelling)
@@ -375,6 +376,14 @@ export function HockeyProvider({ children, teamId = null, magBewerken = true, de
     remember()
     zetSpelersRuw(lootOpstelling(spelers, vastePosities, posities, heeftKeeper(spelvorm)).map(s => ({ ...s, inVolgorde: 0 })))
   }
+
+  // Veld- of zaalvorm past niet bij het officiële team (bv. een nieuw zaalteam op het 11-tal): zolang er geen
+  // wedstrijd loopt vanzelf de standaard voor die leeftijd kiezen. Een bewuste keuze binnen veld of zaal blijft staan.
+  useEffect(() => {
+    if (!standaard || !magBewerken || wedstrijd.afgesloten || isZaal(spelvorm) === isZaal(standaard)) return
+    if (timer.gestartOp !== null || timer.opgebouwd > 0 || score.wij + score.zij > 0) return
+    kiesOpstelling(OPSTELLINGEN_PER_SPELVORM[standaard][0])
+  }, [standaard, spelvorm, magBewerken, wedstrijd.afgesloten, timer, score])
 
   const kiesOpstelling = (nieuw: OpstellingNaam) => {
     if (nieuw === opstelling) return

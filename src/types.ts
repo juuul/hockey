@@ -96,6 +96,15 @@ export const OPSTELLINGEN_PER_SPELVORM: Record<Spelvorm, OpstellingNaam[]> = {
 // In beeld: de KNHB-categorie bij de spelvorm (11-tal vanaf O12, 9-tal O11, 8-tal O10, 6-tal O9)
 export const CATEGORIE: Record<Spelvorm, string> = { 11: 'O12+ / senioren', 9: 'O11', 8: 'O10', 6: 'O9', mini3:'O7 / O8',zaalmini3:'Mini’s · 3 tegen 3',zaalmini4:'Mini’s · 4 tegen 4',zaaljeugd6:'O9 / O10',zaal6:'O11+ / senioren',hockey5:'Hockey5s',hockey7:'Hockey7s' };
 
+// Standaard spelvorm bij het officiële team (KNHB): veld O7/O8 3-tal, O9 6-tal, O10 8-tal, O11 9-tal, daarboven 11-tal;
+// zaal O7/O8 mini's, O9/O10 jeugd-6, O11 en ouder zaal-6. Onbekend: null.
+export function standaardSpelvorm(leeftijd?: string, veldZaal?: string): Spelvorm | null {
+  const jaar = Number(leeftijd?.match(/\d+/)?.[0])
+  if (!jaar || (veldZaal !== 'Veld' && veldZaal !== 'Zaal')) return null
+  if (veldZaal === 'Zaal') return jaar <= 8 ? 'zaalmini3' : jaar <= 10 ? 'zaaljeugd6' : 'zaal6'
+  return jaar <= 8 ? 'mini3' : jaar === 9 ? 6 : jaar === 10 ? 8 : jaar === 11 ? 9 : 11
+}
+
 export const spelvormVan = (opstelling: OpstellingNaam): Spelvorm =>
   ([11, 9, 8, 6, 'mini3', 'zaalmini3', 'zaalmini4', 'zaaljeugd6', 'zaal6', 'hockey5', 'hockey7'] as const).find(v => OPSTELLINGEN_PER_SPELVORM[v].includes(opstelling)) ?? 9;
 
