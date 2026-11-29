@@ -34,34 +34,67 @@ class PilotTest(unittest.TestCase):
         ident=self.p.begin(taak,bron,nu)
         self.p.resultaat(ident,taak,data={'clubs':[],'teams':[],'wedstrijden':[],'taakId':'niet-delen'},nu=nu+1)
 
-    def test_every_round_all_poules_oldest_first_no_day_limit(self):
-        a,b=poule('a'),poule('b')
-        self.run_ok({**a,'slot':'x'},tijd(uur='10:00'))
-        taken=self.p.taken([a,b],tijd(uur='10:01'))
-        self.assertEqual([t['sleutel'] for t in taken],['b','a'])
+    def test_daily_0500_and_no_extra_match_or_evening_check(self):
+        t=poule();taken=self.p.taken([t],tijd(uur='13:00'))
         self.assertEqual(taken[0]['slot'],'dag:2026-10-17')
-        self.run_ok(taken[0],tijd(uur='10:01'));self.run_ok(taken[1],tijd(uur='10:02'))
-        # Ook dezelfde dag, 's nachts en direct na een fout: gewoon weer aan de beurt.
-        self.assertEqual(len(self.p.taken([a,b],tijd(uur='10:03'))),2)
-        self.assertEqual(len(self.p.taken([a,b],tijd('2026-10-18','00:05'))),2)
-        ident=self.p.begin(taken[0],'browser',tijd(uur='11:00'))
-        self.p.resultaat(ident,taken[0],fout='Bron HTTP 500',nu=tijd(uur='11:01'))
-        self.assertEqual(len(self.p.taken([a,b],tijd(uur='11:02'))),2)
+        self.run_ok(taken[0],tijd(uur='13:00'))
+        self.assertEqual(self.p.taken([t],tijd(uur='14:00')),[])
+        self.assertEqual(self.p.taken([t],tijd(uur='19:59')),[])
+        self.assertEqual(self.p.taken([t],tijd()),[])
+        self.assertEqual(self.p.taken([t],tijd(uur='21:00')),[])
+        self.assertEqual(self.p.taken([t],tijd('2026-10-18','00:19')),[])
+        self.assertEqual(self.p.taken([t],tijd('2026-10-18','00:20')),[])
+        self.assertEqual(self.p.taken([t],tijd('2026-10-18','04:59')),[])
+        nacht=self.p.taken([t],tijd('2026-10-18','05:00'))[0]
+        self.assertEqual(nacht['slot'],'dag:2026-10-18')
+        self.run_ok(nacht,tijd('2026-10-18','05:00'))
+        self.assertEqual(self.p.taken([t],tijd('2026-10-18','07:00')),[])
+        t['wedstrijdVandaag']=True
+        self.assertEqual(self.p.taken([t],tijd('2026-10-18','07:00')),[])
 
-    def test_cache_only_for_test_and_at_most_ten_minutes(self):
+    def test_new_poule_before_0500_counts_for_same_day(self):
+        t=poule();job=self.p.taken([t],tijd(uur='00:05'))[0]
+        self.run_ok(job,tijd(uur='00:05'))
+        self.assertEqual(self.p.taken([t],tijd(uur='00:20')),[])
+        self.assertEqual(self.p.taken([t],tijd(uur='05:00')),[])
+        self.assertEqual(len(self.p.taken([poule('nieuw')],tijd(uur='14:00'))),1)
+
+    def test_catchup_after_downtime_and_previous_slot_migration(self):
+        t=poule();self.run_ok({**t,'slot':'eerste'},tijd(uur='10:00'))
+        self.assertEqual(self.p.taken([t],tijd()),[])
+        self.assertEqual(len(self.p.taken([t],tijd('2026-10-18','11:00'))),1)
+
+    def test_winter_time_does_not_duplicate_day_check(self):
+        t=poule();self.run_ok({**t,'slot':'dag:2026-10-24'},tijd('2026-10-24','05:00'))
+        self.assertEqual(self.p.taken([t],tijd('2026-10-25','00:19')),[])
+        repeated=datetime.fromisoformat('2026-10-25T02:30:00').replace(tzinfo=m.ZONE)
+        for fold in [0,1]:self.assertEqual(self.p.taken([t],repeated.replace(fold=fold).timestamp()),[])
+        job=self.p.taken([t],tijd('2026-10-25','05:00'))[0]
+        self.run_ok(job,tijd('2026-10-25','05:00'))
+        self.assertEqual(self.p.taken([t],tijd('2026-10-25','06:00')),[])
+
+    def test_cache_shared_no_private_task_id_and_no_age_extension(self):
         t={**poule(),'slot':'eerste'};now=tijd()
-        prod=m.Pilot(self.pad,'productie');self.addCleanup(prod.c.close)
-        ident=prod.begin(t,'browser',now)
-        prod.resultaat(ident,t,data={'clubs':[],'teams':[],'wedstrijden':[],'taakId':'niet-delen'},nu=now+1)
-        self.assertIsNone(prod.cache(t,now+2),'Productie haalt altijd vers op')
-        self.assertNotIn('taakId',self.p.cache(t,now+100))
-        self.assertIsNotNone(self.p.cache(t,now+600))
-        self.assertIsNone(self.p.cache(t,now+602))
+        self.run_ok(t,now)
+        other=m.Pilot(self.pad,'productie');self.addCleanup(other.c.close)
+        self.assertNotIn('taakId',other.cache(t,now+100))
         self.run_ok(t,now+300,bron='cache')
-        self.assertIsNone(self.p.cache(t,now+602),'Een cache-import verlengt de leeftijd niet')
-        self.assertIsNone(self.p.cache({**t,'sleutel':'2027-2028:Veld:123'},now+100))
+        self.assertIsNotNone(other.cache(t,now+7300), 'Dezelfde kalenderdag: geen tweede bronbezoek')
+        self.assertIsNone(other.cache(t,tijd('2026-10-18','00:20')))
+        self.assertIsNone(other.cache({**t,'sleutel':'2027-2028:Veld:123'},now+100))
 
-    def test_global_gap_and_cooldown(self):
+    def test_failed_shared_visit_does_not_block_other_poules_or_retry_same_day(self):
+        t=self.p.taken([poule()],tijd(uur='00:20'))[0]
+        ident=self.p.begin(t,'browser',tijd(uur='00:20'))
+        self.p.resultaat(ident,t,fout='Bron HTTP 429',nu=tijd(uur='00:21'))
+        other=m.Pilot(self.pad,'productie');self.addCleanup(other.c.close)
+        self.assertEqual(other.taken([poule()],tijd(uur='14:00')),[])
+        nieuw=poule('nieuwe-poule')
+        self.assertEqual(other.taken([poule(),nieuw],tijd(uur='14:00'))[0]['sleutel'],'nieuwe-poule')
+        self.assertEqual(other.taken([poule()],tijd('2026-10-18','04:59')),[])
+        self.assertTrue(other.taken([poule()],tijd('2026-10-18','05:00')))
+
+    def test_global_gap_budget_and_cooldown(self):
         t={**poule(),'slot':'eerste'};now=tijd()
         self.assertTrue(self.p.mag_ophalen(now))
         ident=self.p.begin(t,'browser',now)
@@ -82,10 +115,45 @@ class PilotTest(unittest.TestCase):
         self.run_ok(t,now+36,bron='cache')
         self.assertTrue(other.mag_ophalen(now+37))
 
-    def test_no_daily_budget(self):
+    def test_budget_24_browser_visits_per_local_day(self):
+        now=tijd(uur='10:00');t={**poule(),'slot':'eerste'}
+        for i in range(24):self.run_ok(t,now+i*120)
+        self.assertFalse(self.p.mag_ophalen(now+24*120))
+        self.assertTrue(self.p.mag_ophalen(tijd('2026-10-18','10:00')))
+
+    def test_own_request_ignores_daily_budget_but_not_rest_or_pause(self):
         now=tijd(uur='10:00');t={**poule(),'slot':'dag'}
-        for i in range(400):self.run_ok(t,now+i*6)
-        self.assertTrue(self.p.mag_ophalen(now+400*6+6))
+        for i in range(24):self.run_ok(t,now+i*120)
+        self.assertFalse(self.p.mag_ophalen(now+24*120))
+        self.assertTrue(self.p.mag_ophalen(now+24*120,handmatig=True))
+        eigen={**poule(),'slot':'handmatig:2026-10-17'}
+        for i in range(30):self.run_ok(eigen,now+3000+i*10)
+        self.assertFalse(self.p.mag_ophalen(now+3000+29*10+5.5,handmatig=True),'Ook een eigen verzoek houdt 5 s rust')
+        ident=self.p.begin(eigen,'browser',now+4000)
+        self.p.resultaat(ident,eigen,fout='Bron HTTP 429',nu=now+4001)
+        self.assertFalse(self.p.mag_ophalen(now+5000,handmatig=True),'Bronpauze geldt ook voor een eigen verzoek')
+
+    def test_own_requests_do_not_use_automatic_budget(self):
+        now=tijd(uur='10:00')
+        for i in range(30):self.run_ok({**poule(),'slot':'handmatig:2026-10-17'},now+i*10)
+        self.assertTrue(self.p.mag_ophalen(now+400))
+
+    def test_explicit_backfill_budget_and_normal_budget_after_completion(self):
+        now=tijd(uur='10:00');t={**poule(),'slot':'aanvulling:ronde'}
+        for i in range(30):self.run_ok(t,now+i*10)
+        self.assertTrue(self.p.mag_ophalen(now+400),'Campagnebezoeken verbruiken geen gewoon budget na afronden')
+        for i in range(24):self.run_ok({**t,'slot':'dag'},now+500+i*10)
+        self.assertFalse(self.p.mag_ophalen(now+900))
+        actief=m.Pilot(self.pad,'productie',dagbudget=288);self.addCleanup(actief.c.close)
+        self.assertTrue(actief.mag_ophalen(now+900))
+        with self.assertRaises(ValueError):m.Pilot(self.root/'ongeldig.db','test',dagbudget=289)
+
+    def test_failed_slot_waits_for_next_schedule(self):
+        now=tijd();t=self.p.taken([poule()],now)[0]
+        ident=self.p.begin(t,'browser',now)
+        self.p.resultaat(ident,t,fout='Bron HTTP 401',nu=now+1)
+        self.assertEqual(self.p.taken([poule()],tijd(uur='22:00')),[])
+        self.assertTrue(self.p.taken([poule()],tijd('2026-10-18')))
 
     def test_report_requires_real_experience(self):
         t={**poule(),'slot':'eerste'};now=tijd()

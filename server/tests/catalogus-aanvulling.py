@@ -25,7 +25,7 @@ class AanvullingTest(unittest.TestCase):
         self.bron=self.root/'data.db'
         with closing(sqlite3.connect(self.bron)) as c:
             c.executescript("CREATE TABLE catalogus_clubs(bronId TEXT); CREATE TABLE catalogus_teams(seizoen TEXT); INSERT INTO catalogus_clubs VALUES('AAA0001'),('BBB0002'),('CCC0003');")
-        self.p=p.Pilot(self.root/'pilot.db','productie');self.addCleanup(self.p.c.close)
+        self.p=p.Pilot(self.root/'pilot.db','productie',dagbudget=288);self.addCleanup(self.p.c.close)
         self.a=m.Aanvulling(self.root/'aanvulling.db','productie',{'id':'ronde','seizoen':'2026-2027'});self.addCleanup(self.a.c.close)
         self.lijst={'clubs':[{'bronId':id,'naam':id} for id in ['AAA0001','BBB0002','CCC0003']], 'teams':[], 'wedstrijden':[]}
 

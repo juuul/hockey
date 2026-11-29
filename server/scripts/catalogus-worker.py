@@ -16,11 +16,14 @@ ROOT = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser()
 parser.add_argument('--clubs', action='store_true', help='Controleer eenmalig de openbare clublijst')
 parser.add_argument('--omgeving', choices=['test', 'productie'], required=True)
+parser.add_argument('--nu', action='store_true', help='Eigen verzoek: geregistreerde poules nu vers ophalen, zonder dagregel of dagbudget')
+parser.add_argument('--poule', help='Met --nu: alleen deze poule (seizoen:Veld|Zaal:pouleId of alleen het poule-id)')
 args = parser.parse_args()
 container = 'hockey-pocketbase-test' if args.omgeving == 'test' else 'hockey-pocketbase'
 lock = open(ROOT / ('.catalogus-' + args.omgeving + '.lock'), 'w')
 try:
-    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    # Een eigen verzoek wacht op een lopende automatische ronde in plaats van stil te stoppen.
+    fcntl.flock(lock, fcntl.LOCK_EX | (0 if args.nu else fcntl.LOCK_NB))
 except BlockingIOError:
     raise SystemExit(0)
 
@@ -38,12 +41,15 @@ spec.loader.exec_module(aanvulling_module)
 aanvulconfig = aanvulling_module.configuratie(basis)
 aanvulling = (aanvulling_module.Aanvulling(ROOT / 'planning_documenten' / 'catalogus-aanvulling.db', args.omgeving, aanvulconfig)
               if aanvulconfig else None)
-pilot = pilot_module.Pilot(pilot_pad, args.omgeving) if (basis / 'catalogus-pilot.actief').is_file() and not args.clubs else None
+# Alleen de expliciet aangevraagde vijfminutenronde krijgt dit eigen budget.
+# Het is geen bekend KNHB-quotum. Zonder actieve ronde blijft de pilot op 24.
+dagbudget = 288 if aanvulling and aanvulling.actief else 24
+pilot = pilot_module.Pilot(pilot_pad, args.omgeving, dagbudget=dagbudget) if (basis / 'catalogus-pilot.actief').is_file() and not args.clubs else None
 # Test en productie bezoeken nooit tegelijkertijd de wedstrijdbron.
 (ROOT / 'planning_documenten').mkdir(parents=True, exist_ok=True, mode=0o700)
 bron_lock = open(ROOT / 'planning_documenten' / '.catalogus-bron.lock', 'a')
 try:
-    fcntl.flock(bron_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    fcntl.flock(bron_lock, fcntl.LOCK_EX | (0 if args.nu else fcntl.LOCK_NB))
 except BlockingIOError:
     raise SystemExit(0)
 bron_pad = ROOT / ('pb_test_data' if args.omgeving == 'test' else 'pb_data') / 'data.db'
@@ -56,7 +62,7 @@ spec.loader.exec_module(bron_module)
 meting_pad = ROOT / 'planning_documenten' / 'catalogus-bronmetingen.db'
 # Oude productie-images blijven het oude protocol gebruiken tot de migratie expliciet is uitgerold.
 club_schema = club_module.beschikbaar(bron_pad)
-limiter = pilot or (pilot_module.Pilot(pilot_pad, args.omgeving) if club_schema and args.clubs and (basis / 'catalogus-pilot.actief').is_file() else None)
+limiter = pilot or (pilot_module.Pilot(pilot_pad, args.omgeving, dagbudget=dagbudget) if club_schema and args.clubs and (basis / 'catalogus-pilot.actief').is_file() else None)
 club_herstel = limiter is not None and club_schema
 # Expliciet per omgeving én alleen met gedeelde bronbegrenzing activeren.
 sessie_opties = bron_module.sessie_opties(basis) if limiter else []
@@ -95,6 +101,10 @@ if pilot:
     if club_herstel:
         clubs = club_module.taken(bron_pad)
     taken = pilot.taken(pilot_module.geregistreerd(bron_pad)) + clubs[:1]
+    if args.nu:
+        taken = [{**t,'slot':'handmatig:'+time.strftime('%Y-%m-%d')} for t in pilot_module.geregistreerd(bron_pad)
+                 if not args.poule or args.poule in (t['sleutel'], t['pouleId'])]
+        print('Eigen verzoek:', ', '.join(t['sleutel'] for t in taken) or 'geen geregistreerde poule gevonden')
     if not taken and sessie_opties and aanvulling:
         taken = aanvulling.taken(pilot)
     elif not taken and sessie_opties and (basis / 'catalogus-clubopbouw.actief').is_file():
@@ -103,19 +113,22 @@ if args.clubs:
     taken = [{'id': '', 'clubBronId': '', 'teamBronId': '', 'pouleId': '', 'sleutel': 'clublijst', 'slot': 'expliciet-clublijst'}]
 for taak in taken:
     data = taak.get('cacheData')
-    if data is None and not (taak.get('opbouw') or taak.get('aanvulling')):
+    if data is None and not (taak.get('opbouw') or taak.get('aanvulling') or args.nu):
         data = limiter.cache(taak) if limiter else None
     if club_herstel and data is None and taak['id'] and not taak['teamBronId']:
         vanaf = limiter.club_vanaf(taak['sleutel'])
         if vanaf > time.time():
             pb('catalogus-taakstatus', taak['id'], 'fout', club_module.iso(vanaf))
             continue
-    if limiter and data is None and not limiter.mag_ophalen():
-        # Alleen de korte rust afwachten; bij een bronpauze (401/403/429) overslaan.
-        wacht = limiter.volgende_poging() - time.time()
+    if limiter and data is None and args.nu and not limiter.mag_ophalen(handmatig=True):
+        # Eigen verzoek: alleen de korte rust afwachten; een bronpauze (401/403/429) niet omzeilen.
+        wacht = limiter.volgende_poging(handmatig=True) - time.time()
         if wacht > 10:
+            print('Bron gepauzeerd tot', time.strftime('%d-%m %H:%M', time.localtime(limiter.volgende_poging(handmatig=True))), '- overgeslagen:', taak['sleutel'])
             continue
         time.sleep(max(wacht, 0))
+    if limiter and data is None and not limiter.mag_ophalen(handmatig=args.nu):
+        continue
     meting = limiter.begin(taak, 'cache' if data is not None else 'browser') if limiter else None
     if taak['id']:
         pb('catalogus-taakstatus', taak['id'], 'bezig')
