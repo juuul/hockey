@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { eigenHal, opDatumEnTijd, perDag, plaats, postcode, taakItem } from '../../src/zaaldag'
+import { wieDoetWatTekst } from '../../src/components/WieDoetWat'
 import { volgendeProgrammaWedstrijd } from '../../src/historie'
 import { autoPlekken } from '../../src/rijden'
 import type { ProgrammaItem } from '../../src/types'
@@ -37,4 +38,6 @@ assert.equal(plaats('Halweg 27, 3958KA Voorbeeldstad'), 'Voorbeeldstad')
 assert.equal(plaats('Parallelweg 1, 4133NH Voorbeeldstad ut'), 'Voorbeeldstad')
 assert.equal(plaats('Clubweg 1, 9999ZZ, Eigenstad'), 'Eigenstad')
 assert.equal(plaats(''), '')
+const tekst = wieDoetWatTekst('Voorbeeldteam', [{ id: 'x', datum: '5 dec', waar: 'Voorbeeldstad', verzamelen: '08:25' }])
+assert.ok(tekst.includes('5 dec · Voorbeeldstad · verzamelen 08:25'), tekst)
 console.log('ZAALDAG_OK')
