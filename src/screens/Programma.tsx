@@ -143,9 +143,8 @@ export default function Programma({ naarDashboard }: { naarDashboard: () => void
         {p.bronStatus && /cancel/i.test(p.bronStatus) && <div className="prog-regel">Afgelast volgens de officiële bron</div>}
         {programmaAfwijkingen(p).map(verschil => <div key={verschil.veld} className="prog-regel prog-bronverschil">{verschil.tekst}</div>)}
         {p.notitie && <div className="prog-regel notitie">{p.notitie}</div>}
-        {magBewerken && (zaal && dag.length > 1
-          ? <div className="prog-knoppenrij"><button className="btn btn-secondary" onClick={() => setBewerk(p)}>✏️ Taken en tijden van deze dag</button></div>
-          : knoppen(p, isGeweest))}
+        {/* Zaaldag met meerdere wedstrijden: Wijzigen staat al per wedstrijd (de eerste bewaart de taken van de dag) */}
+        {magBewerken && !(zaal && dag.length > 1) && knoppen(p, isGeweest)}
       </>
     )
     const klasse = `prog-kaart ${p.soort} ${mijn.length ? 'mijn' : ''} ${isGeweest ? 'geweest' : ''} ${dag.some(x => x.id === volgendeId) ? 'volgende' : ''}`
