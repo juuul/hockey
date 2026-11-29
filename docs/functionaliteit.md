@@ -264,7 +264,7 @@ Historie toont onder Speeltijd per positie alle huidige spelers met hun doelpunt
 
 ### Wie doet wat
 
-Bovenaan Programma (Nog te spelen) staat een inklapbaar overzicht Wie doet wat: per komende dag (bij zaal per speeldag, bij veld per wedstrijd) de datum, waar (Thuis, of de plaatsnaam uit het adres van de locatie), de verzameltijd, wie fruit meeneemt, de begeleiding en bij elders of uit het rijden. Losse wedstrijden, tegenstanders en aanvangstijden staan er bewust niet in. Volledig gespeelde dagen vallen weg. Delen opent het deelmenu van de telefoon met het overzicht als platte tekst (bijvoorbeeld voor de teamapp); zonder deelmenu wordt het gekopieerd, en lukt ook dat niet dan verschijnt de tekst om zelf te kopiëren.
+Bovenaan Programma (Nog te spelen) staat een inklapbaar, compact rooster Wie doet wat: per komende dag (bij zaal per speeldag, bij veld per wedstrijd) twee korte regels met datum, waar (Thuis, of de plaatsnaam uit het adres van de locatie) en de verzameltijd, en daaronder de begeleiding en wie fruit meeneemt. Losse wedstrijden, tegenstanders, aanvangstijden en rijden staan er bewust niet in; rijden staat op de kaart van die dag. De gedeelde tekst heeft één regel per dag. Volledig gespeelde dagen vallen weg. Delen opent het deelmenu van de telefoon met het overzicht als platte tekst (bijvoorbeeld voor de teamapp); zonder deelmenu wordt het gekopieerd, en lukt ook dat niet dan verschijnt de tekst om zelf te kopiëren.
 
 ### Zaaldagen in het programma
 

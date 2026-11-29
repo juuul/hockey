@@ -209,7 +209,7 @@
 .prog-locatie {
   align-items: center;
   min-height: 60px;
-  padding: 6px 0;
+  padding: 6px;
   color: var(--tekst);
   text-decoration: none;
 }
@@ -359,12 +359,12 @@ a.prog-locatie:focus-visible { outline: 2px solid var(--rand-blauw); outline-off
   margin-top: 8px;
 }
 
-/* Wie doet wat: compact overzicht bovenaan, te delen als tekst */
+/* Wie doet wat: compact rooster bovenaan (per dag twee korte regels), te delen als tekst */
 .prog-wdw {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 10px 12px;
+  gap: 4px;
+  padding: 4px 12px 10px;
   background: var(--vlak);
   border: 2px solid var(--rand);
   border-radius: 12px;
@@ -383,14 +383,26 @@ a.prog-locatie:focus-visible { outline: 2px solid var(--rand-blauw); outline-off
   padding: 0;
   cursor: pointer;
 }
+.prog-wdw-rooster {
+  display: flex;
+  flex-direction: column;
+}
 .prog-wdw-dag {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  column-gap: 10px;
+  padding: 6px;
   border-top: 1px solid var(--rand);
-  padding-top: 8px;
-}
-.prog-wdw-datum {
   font-size: var(--base-readable-size);
-  font-weight: 700;
+  line-height: 1.25;
 }
+.prog-wdw-dag:nth-child(odd) {
+  background: var(--vlak-blauw);
+}
+.prog-wdw-datum { font-weight: 700; white-space: nowrap; }
+.prog-wdw-waar { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prog-wdw-tijd { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.prog-wdw-wie { grid-column: 1 / -1; color: var(--tekst-zacht); }
 .prog-wdw-tekst {
   width: 100%;
   font-size: var(--base-readable-size);

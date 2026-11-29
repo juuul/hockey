@@ -6,11 +6,10 @@ export interface DagTaken { id: string; datum: string; waar: string; verzamelen:
 // Bovenaan Programma: per komende (zaal)dag waar en hoe laat verzamelen, en wie fruit, begeleiding en rijden doet.
 // Geen losse wedstrijden. Delen als platte tekst (deelmenu van de telefoon, anders kopiëren).
 export function wieDoetWatTekst(titel: string | undefined, dagen: DagTaken[]): string {
-  const regels = [`${titel ? titel + ' · ' : ''}wie doet wat`]
+  // Eén regel per dag, zoals een gedeeld rooster: datum · waar · verzamelen · begeleiding · fruit
+  const regels = [`${titel ? titel + ' · ' : ''}wie doet wat`, '']
   for (const d of dagen) {
-    regels.push('', `${d.datum} · ${d.waar}${d.verzamelen ? ` · verzamelen ${d.verzamelen}` : ''}`)
-    regels.push(`🍎 Fruit: ${d.fruit || '–'}`, `🏑 Begeleiding: ${d.begeleiding}`)
-    if (d.rijden) regels.push(`🚗 Rijden: ${d.rijden}`)
+    regels.push([d.datum, d.waar, d.verzamelen || '–', `🏑 ${d.begeleiding}`, `🍎 ${d.fruit || '–'}`].join(' · '))
   }
   return regels.join('\n')
 }
@@ -43,15 +42,16 @@ export default function WieDoetWat({ titel, dagen }: { titel?: string; dagen: Da
         <span>Wie doet wat</span><span aria-hidden="true">{open ? '▾' : '▸'}</span>
       </button>
       {open && <>
-        {dagen.map(d => (
-          <div key={d.id} className="prog-wdw-dag">
-            <div className="prog-wdw-datum">{d.datum} · {d.waar}</div>
-            {d.verzamelen && <div className="prog-regel"><span aria-hidden="true">⏰</span><span>verzamelen {d.verzamelen}</span></div>}
-            <div className="prog-regel"><span aria-hidden="true">🍎</span><span>{d.fruit || '–'}</span></div>
-            <div className="prog-regel"><span aria-hidden="true">🏑</span><span>{d.begeleiding}</span></div>
-            {d.rijden && <div className="prog-regel"><span aria-hidden="true">🚗</span><span>{d.rijden}</span></div>}
-          </div>
-        ))}
+        <div className="prog-wdw-rooster">
+          {dagen.map(d => (
+            <div key={d.id} className="prog-wdw-dag">
+              <span className="prog-wdw-datum">{d.datum}</span>
+              <span className="prog-wdw-waar">{d.waar}</span>
+              <span className="prog-wdw-tijd">{d.verzamelen || '–'}</span>
+              <span className="prog-wdw-wie">🏑 {d.begeleiding} · 🍎 {d.fruit || '–'}</span>
+            </div>
+          ))}
+        </div>
         <button className="btn btn-secondary" onClick={delen}>Delen</button>
         {melding && <p className="prog-uitleg">{melding}</p>}
         {tekst && <textarea className="modal-input prog-wdw-tekst" readOnly value={tekst} rows={8} onFocus={e => e.currentTarget.select()} />}

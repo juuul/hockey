@@ -177,7 +177,7 @@ export default function Programma({ naarDashboard }: { naarDashboard: () => void
       const thuis = hal ?? (thuisUitBekend(p) ? p.thuis : null)
       return {
         id: p.id,
-        datum: datumTekst(p.datum),
+        datum: new Date(`${p.datum}T12:00:00`).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' }),
         waar: thuis ? 'Thuis' : plaats(p.locatieAdres) || (thuis === false ? 'Uit' : 'Nog niet bekend'),
         verzamelen: p.verzamelen ? (p.verzamelDatum && p.verzamelDatum !== p.datum ? `${datumTekst(p.verzamelDatum)} ${p.verzamelen}` : p.verzamelen) : '',
         begeleiding: begeleidingTekst(metBegeleiding(p), naam),
