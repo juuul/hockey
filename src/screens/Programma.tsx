@@ -15,7 +15,7 @@ import Speeldagen from '../components/Speeldagen'
 import { useHockey } from '../context/HockeyContext'
 import { useAccount } from '../context/AccountContext'
 import { begeleidingTekst, isZaal, NIET_NODIG, ProgrammaItem } from '../types'
-import { eigenHal, opDatumEnTijd, perDag, postcode, taakItem } from '../zaaldag'
+import { eigenHal, opDatumEnTijd, perDag, plaats, postcode, taakItem } from '../zaaldag'
 import { foutTekst, pb, type TeamInstellingen } from '../server'
 import { datumTekst, vandaag } from '../historie'
 import { pbId } from '../sync'
@@ -118,7 +118,7 @@ export default function Programma({ naarDashboard }: { naarDashboard: () => void
         <div className="prog-kop">
           <span className="prog-datum">{datum}</span>
           {zaal
-            ? hal !== null && <span className={`prog-waar ${hal ? 'thuis' : 'uit'}`}>{hal ? 'Eigen hal' : 'Elders'}</span>
+            ? (hal !== null || plaats(p.locatieAdres)) && <span className={`prog-waar ${hal ? 'thuis' : 'uit'}`}>{hal ? 'Thuis' : plaats(p.locatieAdres) || 'Elders'}</span>
             : <span className={`prog-waar ${thuisUitBekend(p) ? p.thuis ? 'thuis' : 'uit' : 'onbekend'}`}>{thuisUitTekst(p)}</span>}
           {dag.some(x => x.id === volgendeId) && <span className="prog-label volgende">Volgende</span>}
         </div>

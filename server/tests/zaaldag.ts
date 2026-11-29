@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { eigenHal, opDatumEnTijd, perDag, postcode, taakItem } from '../../src/zaaldag'
+import { eigenHal, opDatumEnTijd, perDag, plaats, postcode, taakItem } from '../../src/zaaldag'
 import { volgendeProgrammaWedstrijd } from '../../src/historie'
 import { autoPlekken } from '../../src/rijden'
 import type { ProgrammaItem } from '../../src/types'
@@ -33,4 +33,8 @@ assert.equal(taakItem(a, '').thuis, true)
 const gespeeld = [{ id: 'w1', datum: '2099-12-05', clubId: 'c2', tegenstander: '', thuis: false, wij: 1, zij: 0, doelpunten: [], spelers: [], opstelling: 'zaal-2-1-2', opgeslagenOp: 0 }] as never
 assert.equal(volgendeProgrammaWedstrijd([c, a, b], [], '2099-12-05')?.id, 'b')
 assert.equal(volgendeProgrammaWedstrijd([c, a, b], gespeeld, '2099-12-05')?.id, 'a')
+assert.equal(plaats('Halweg 27, 3958KA Voorbeeldstad'), 'Voorbeeldstad')
+assert.equal(plaats('Parallelweg 1, 4133NH Voorbeeldstad ut'), 'Voorbeeldstad')
+assert.equal(plaats('Clubweg 1, 9999ZZ, Eigenstad'), 'Eigenstad')
+assert.equal(plaats(''), '')
 console.log('ZAALDAG_OK')
