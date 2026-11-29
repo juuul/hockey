@@ -358,3 +358,40 @@ a.prog-locatie:focus-visible { outline: 2px solid var(--rand-blauw); outline-off
   padding-top: 8px;
   margin-top: 8px;
 }
+
+/* Wie doet wat: compact overzicht bovenaan, te delen als tekst */
+.prog-wdw {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--vlak);
+  border: 2px solid var(--rand);
+  border-radius: 12px;
+}
+.prog-wdw-kop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 60px;
+  background: none;
+  border: none;
+  color: var(--tekst);
+  font: inherit;
+  font-size: var(--base-readable-size);
+  font-weight: 700;
+  padding: 0;
+  cursor: pointer;
+}
+.prog-wdw-dag {
+  border-top: 1px solid var(--rand);
+  padding-top: 8px;
+}
+.prog-wdw-datum {
+  font-size: var(--base-readable-size);
+  font-weight: 700;
+}
+.prog-wdw-tekst {
+  width: 100%;
+  font-size: var(--base-readable-size);
+}

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { eigenHal, opDatumEnTijd, perDag, postcode, taakItem } from '../../src/zaaldag'
+import { eigenHal, opDatumEnTijd, perDag, plaats, postcode, taakItem } from '../../src/zaaldag'
+import { wieDoetWatTekst } from '../../src/components/WieDoetWat'
 import { volgendeProgrammaWedstrijd } from '../../src/historie'
 import { autoPlekken } from '../../src/rijden'
 import type { ProgrammaItem } from '../../src/types'
@@ -33,4 +34,12 @@ assert.equal(taakItem(a, '').thuis, true)
 const gespeeld = [{ id: 'w1', datum: '2099-12-05', clubId: 'c2', tegenstander: '', thuis: false, wij: 1, zij: 0, doelpunten: [], spelers: [], opstelling: 'zaal-2-1-2', opgeslagenOp: 0 }] as never
 assert.equal(volgendeProgrammaWedstrijd([c, a, b], [], '2099-12-05')?.id, 'b')
 assert.equal(volgendeProgrammaWedstrijd([c, a, b], gespeeld, '2099-12-05')?.id, 'a')
+// Plaats voor het overzicht
+assert.equal(plaats('Halweg 27, 3958KA Voorbeeldstad'), 'Voorbeeldstad')
+assert.equal(plaats('Parallelweg 1, 4133NH Voorbeeldstad ut'), 'Voorbeeldstad')
+assert.equal(plaats('Clubweg 1, 9999ZZ, Eigenstad'), 'Eigenstad')
+assert.equal(plaats(''), '')
+const tekst = wieDoetWatTekst('Voorbeeldteam', [{ id: 'x', datum: 'za 5 dec', waar: 'Voorbeeldstad', verzamelen: '08:25', begeleiding: 'ouder Tara', fruit: 'Tess', rijden: '2 chauffeurs nog te bepalen' }])
+assert.ok(tekst.includes('za 5 dec · Voorbeeldstad · verzamelen 08:25') && tekst.includes('Fruit: Tess') && tekst.includes('Rijden:'))
+assert.ok(!tekst.includes('Tegenstander'), 'Geen losse wedstrijden in het overzicht')
 console.log('ZAALDAG_OK')

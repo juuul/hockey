@@ -262,6 +262,10 @@ Bronwijzigingen kunnen als complete kalenderprofielen en registervoorstel onder 
 
 Historie toont onder Speeltijd per positie alle huidige spelers met hun doelpuntenaantal, ook ⚽ 0, ook zonder doelpunten of geregistreerde speeltijd. Zonder speeltijd verschijnt een grijze lege balk en 0 min; bestaande verdelingen blijven gekleurd. Wedstrijddetails tonen eveneens alle deelnemende kinderen met een lege balk als hun tijd ontbreekt.
 
+### Wie doet wat
+
+Bovenaan Programma (Nog te spelen) staat een inklapbaar overzicht Wie doet wat: per komende dag (bij zaal per speeldag, bij veld per wedstrijd) de datum, waar (Thuis, of de plaatsnaam uit het adres van de locatie), de verzameltijd, wie fruit meeneemt, de begeleiding en bij elders of uit het rijden. Losse wedstrijden, tegenstanders en aanvangstijden staan er bewust niet in. Volledig gespeelde dagen vallen weg. Delen opent het deelmenu van de telefoon met het overzicht als platte tekst (bijvoorbeeld voor de teamapp); zonder deelmenu wordt het gekopieerd, en lukt ook dat niet dan verschijnt de tekst om zelf te kopiëren.
+
 ### Zaaldagen in het programma
 
 Bij een zaalteam speel je op een speeldag alle wedstrijden in dezelfde hal. Programma toont die wedstrijden daarom op één kaart, gesorteerd op aanvang: één verzameltijd (bij de eerste wedstrijd), daaronder per wedstrijd aanvang, tegenstander en status (gespeeld/klaar) met eigen Wijzigen en Op het veld zetten. Fruit, begeleiding en rijden staan één keer per dag; ze worden op de eerste wedstrijd van de dag bewaard (✏️ Taken en tijden van deze dag). Thuis/uit uit de bron blijft opgeslagen, maar zegt in de zaal alleen wie als eerste team staat; de kaart toont in plaats daarvan Eigen hal of Elders: de postcode van de hal wordt vergeleken met het adres van de eigen club uit de openbare catalogus. Rijden en uit-begeleiding volgen die hal; is de hal of het clubadres onbekend, dan geldt thuis/uit uit de bron. Na Wedstrijd opslaan van de eerste wedstrijd heet de knop onder de vouw Volgende wedstrijd: tegen …; die begint een nieuwe wedstrijd en zet de volgende van dezelfde dag klaar, zodat beide standen apart worden opgeslagen.
