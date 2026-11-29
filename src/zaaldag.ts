@@ -32,11 +32,3 @@ export function perDag(lijst: ProgrammaItem[]): ProgrammaItem[][] {
 // Programma op datum en daarbinnen op aanvang (onbekende aanvang achteraan)
 export const opDatumEnTijd = (a: ProgrammaItem, b: ProgrammaItem) =>
   a.datum.localeCompare(b.datum) || (a.spelen || '99:99').localeCompare(b.spelen || '99:99')
-
-// Plaatsnaam uit een adres ('Allemanswaard 27, 3958KA Amerongen' → 'Amerongen'); zonder postcode het laatste deel
-export function plaats(adres?: string): string {
-  const tekst = (adres || '').trim()
-  const na = tekst.match(/\d{4}\s?[A-Z]{2}[,\s]+(.+)$/i)?.[1] ?? tekst.split(',').pop() ?? ''
-  // Losse provincieafkorting achteraan weglaten ('Vianen ut')
-  return na.replace(/\s+[a-z]{2}$/, '').trim()
-}

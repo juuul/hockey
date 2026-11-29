@@ -5,7 +5,6 @@ import { tijdenGeldig, tijdWaarde } from '../tijdinvoer'
 import { verzamelKeuze } from '../verzamelkeuze'
 import DatumTijdKiezer from '../components/DatumTijdKiezer'
 import { autoPlekken, rijdenTekst } from '../rijden'
-import WieDoetWat, { type DagTaken } from '../components/WieDoetWat'
 import { thuisUitBekend, thuisUitTekst } from '../programmaLocatie'
 import { programmaBronLink, programmaAfwijkingen } from '../programmaBron'
 import { begeleidingProfiel, begeleidingStandaard, begeleidingPlekken, kiesTaak } from '../begeleiding'
@@ -16,7 +15,7 @@ import Speeldagen from '../components/Speeldagen'
 import { useHockey } from '../context/HockeyContext'
 import { useAccount } from '../context/AccountContext'
 import { begeleidingTekst, isZaal, NIET_NODIG, ProgrammaItem } from '../types'
-import { eigenHal, opDatumEnTijd, perDag, plaats, postcode, taakItem } from '../zaaldag'
+import { eigenHal, opDatumEnTijd, perDag, postcode, taakItem } from '../zaaldag'
 import { foutTekst, pb, type TeamInstellingen } from '../server'
 import { datumTekst, vandaag } from '../historie'
 import { pbId } from '../sync'
@@ -119,7 +118,7 @@ export default function Programma({ naarDashboard }: { naarDashboard: () => void
         <div className="prog-kop">
           <span className="prog-datum">{datum}</span>
           {zaal
-            ? (hal !== null || plaats(p.locatieAdres)) && <span className={`prog-waar ${hal ? 'thuis' : 'uit'}`}>{hal ? 'Thuis' : plaats(p.locatieAdres) || 'Elders'}</span>
+            ? hal !== null && <span className={`prog-waar ${hal ? 'thuis' : 'uit'}`}>{hal ? 'Eigen hal' : 'Elders'}</span>
             : <span className={`prog-waar ${thuisUitBekend(p) ? p.thuis ? 'thuis' : 'uit' : 'onbekend'}`}>{thuisUitTekst(p)}</span>}
           {dag.some(x => x.id === volgendeId) && <span className="prog-label volgende">Volgende</span>}
         </div>
@@ -168,21 +167,6 @@ export default function Programma({ naarDashboard }: { naarDashboard: () => void
     return <div key={p.id} className={klasse}>{inhoud}</div>
   }
 
-  // Bovenaan: per komende (zaal)dag alleen waar en hoe laat verzamelen; ook als tekst te delen
-  const dagenOverzicht: DagTaken[] = (zaal ? perDag(komend) : komend.map(p => [p]))
-    .filter(dag => dag[0].soort === 'wedstrijd' && !dag.every(w => gespeeld(w)))
-    .map(dag => {
-      const p = [...dag].sort(opDatumEnTijd)[0]
-      const hal = zaal ? eigenHal(p, clubPostcode) : null
-      const thuis = hal ?? (thuisUitBekend(p) ? p.thuis : null)
-      return {
-        id: p.id,
-        datum: new Date(`${p.datum}T12:00:00`).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' }),
-        waar: thuis ? 'Thuis' : plaats(p.locatieAdres) || (thuis === false ? 'Uit' : 'Nog niet bekend'),
-        verzamelen: p.verzamelen ? (p.verzamelDatum && p.verzamelDatum !== p.datum ? `${datumTekst(p.verzamelDatum)} ${p.verzamelen}` : p.verzamelen) : '',
-      }
-    })
-
   return (
     <div className="programma">
       <section className="prog-kind">
@@ -200,7 +184,6 @@ export default function Programma({ naarDashboard }: { naarDashboard: () => void
         )}
       </section>
 
-      {!toonGeweest && dagenOverzicht.length > 0 && <WieDoetWat titel={actiefTeam?.naam} dagen={dagenOverzicht} />}
       {bronLink && <div className="prog-filters"><a className="btn btn-secondary" href={bronLink} target="_blank" rel="noreferrer">Wedstrijdprogramma</a></div>}
       <div className="prog-filters">
         <button className={`prog-filter ${toonGeweest ? 'actief' : ''}`} onClick={() => setToonGeweest(!toonGeweest)} aria-pressed={toonGeweest}>
