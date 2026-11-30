@@ -91,9 +91,9 @@ export default function Programma({ naarDashboard }: { naarDashboard: () => void
   const zichtbaar = (lijst: ProgrammaItem[]) => (alleenMijn ? lijst.filter(p => beurten(p).length > 0) : lijst)
 
   // Onderin elk kaartje (beheerders): Wijzigen, en bij komende wedstrijden Op het veld zetten
-  const knoppen = (p: ProgrammaItem, isGeweest: boolean) => (
+  const knoppen = (p: ProgrammaItem, isGeweest: boolean, wijzigen = true) => (
     <div className="prog-knoppenrij">
-      <button className="btn btn-secondary" onClick={() => setBewerk(p)}>✏️ Wijzigen</button>
+      {wijzigen && <button className="btn btn-secondary" onClick={() => setBewerk(p)}>✏️ Wijzigen</button>}
       {p.soort === 'wedstrijd' && !isGeweest && p.id !== wedstrijd.programmaId && !gespeeld(p) && (
         <button className={`btn ${p.id === volgendeId ? 'btn-primary' : 'btn-secondary'}`} onClick={() => opVeld(p)}>🏑 Op het veld zetten</button>
       )}
@@ -128,7 +128,7 @@ export default function Programma({ naarDashboard }: { naarDashboard: () => void
             {gespeeld(w)
               ? <div className="prog-klaar">✅ Gespeeld {gespeeld(w)!.wij} – {gespeeld(w)!.zij}</div>
               : w.id === wedstrijd.programmaId && <div className="prog-klaar">✅ Staat nu klaar onder 🏑</div>}
-            {magBewerken && dag.length > 1 && knoppen(w, isGeweest)}
+            {magBewerken && dag.length > 1 && knoppen(w, isGeweest, false)}
           </div>)}
         </> : <>
           {gespeeld(p)
@@ -143,8 +143,10 @@ export default function Programma({ naarDashboard }: { naarDashboard: () => void
         {p.bronStatus && /cancel/i.test(p.bronStatus) && <div className="prog-regel">Afgelast volgens de officiële bron</div>}
         {programmaAfwijkingen(p).map(verschil => <div key={verschil.veld} className="prog-regel prog-bronverschil">{verschil.tekst}</div>)}
         {p.notitie && <div className="prog-regel notitie">{p.notitie}</div>}
-        {/* Zaaldag met meerdere wedstrijden: Wijzigen staat al per wedstrijd (de eerste bewaart de taken van de dag) */}
-        {magBewerken && !(zaal && dag.length > 1) && knoppen(p, isGeweest)}
+        {/* Zaaldag met meerdere wedstrijden: één Wijzigen voor de dag (eerste wedstrijd: verzameltijd en taken) */}
+        {magBewerken && (zaal && dag.length > 1
+          ? <div className="prog-knoppenrij"><button className="btn btn-secondary" onClick={() => setBewerk(p)}>✏️ Wijzigen</button></div>
+          : knoppen(p, isGeweest))}
       </>
     )
     const klasse = `prog-kaart ${p.soort} ${mijn.length ? 'mijn' : ''} ${isGeweest ? 'geweest' : ''} ${dag.some(x => x.id === volgendeId) ? 'volgende' : ''}`

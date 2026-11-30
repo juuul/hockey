@@ -25,8 +25,8 @@ function TijdPopup({ item, bewaar, dicht }: { item: ProgrammaItem; bewaar: (p: P
     bewaar({ ...draft, spelen: tijdWaarde(draft.spelen) || '', ...verzamelKeuze(draft, berekening.voorstel), reisMinuten: null })
     dicht()
   }
-  return <div className="modal show"><div className="modal-content" role="dialog" aria-modal="true" aria-label="Wedstrijdtijden" onClick={e => e.stopPropagation()}>
-    <h2 className="modal-title">Wedstrijdtijden</h2>
+  return <div className="modal show"><div className="modal-content" role="dialog" aria-modal="true" aria-label={item.bronId ? 'Verzameltijd' : 'Wedstrijdtijden'} onClick={e => e.stopPropagation()}>
+    <h2 className="modal-title">{item.bronId ? 'Verzameltijd' : 'Wedstrijdtijden'}</h2>
     <div className="prog-velden">
       <TijdenVelden item={draft} zet={zet} berekening={berekening} />
     </div>
