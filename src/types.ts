@@ -125,6 +125,7 @@ export interface WedstrijdInfo {
   programmaId?: string; // klaargezet vanuit het programma (voor tijden en het label 'Klaargezet')
   afgesloten?: string; // id van de opgeslagen wedstrijd: afgelopen, de uitslag blijft staan tot er een nieuwe wedstrijd begint
   bewerkt?: string; // weer geopend: opnieuw afsluiten overschrijft deze opgeslagen wedstrijd
+  beeindigd?: boolean; // met Wedstrijd beëindigen afgesloten (nog niet opgeslagen); de klok aan het eind telt ook als afgelopen
 }
 
 // Afgesloten wedstrijd. Namen worden meebewaard zodat de historie klopt als een speler of club later weg is

@@ -40,7 +40,7 @@ export function maakStand(d: Stand): Stand {
     opstelling: d.opstelling,
     timer: { gestartOp: d.timer.gestartOp, opgebouwd: d.timer.opgebouwd },
     wisselsAltijdTellen: true,
-    wedstrijd: { datum: d.wedstrijd.datum, clubId: d.wedstrijd.clubId, thuis: d.wedstrijd.thuis, programmaId: d.wedstrijd.programmaId ?? '', afgesloten: d.wedstrijd.afgesloten ?? '', bewerkt: d.wedstrijd.bewerkt ?? '' },
+    wedstrijd: { datum: d.wedstrijd.datum, clubId: d.wedstrijd.clubId, thuis: d.wedstrijd.thuis, programmaId: d.wedstrijd.programmaId ?? '', afgesloten: d.wedstrijd.afgesloten ?? '', bewerkt: d.wedstrijd.bewerkt ?? '', beeindigd: !!d.wedstrijd.beeindigd },
     shootouts: (d.shootouts ?? []).map(s => ({ spelerId: s.spelerId })),
     speeltijd: (d.speeltijd ?? []).map(m => ({ t: m.t, g: Object.fromEntries(Object.keys(m.g).sort().map(id => [id, m.g[id]])) })),
   }

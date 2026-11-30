@@ -116,3 +116,10 @@
   padding: 0;
   font-size: var(--base-readable-size);
 }
+
+/* Pijlen die nu niet kunnen: duidelijk grijs */
+.afsluiten-blader:disabled {
+  opacity: 0.35;
+  filter: grayscale(1);
+  cursor: not-allowed;
+}

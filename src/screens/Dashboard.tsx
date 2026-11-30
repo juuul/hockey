@@ -9,7 +9,6 @@ import ScorerModal from '../components/ScorerModal'
 import { WedstrijdAfsluitenKnop } from '../components/DezeWedstrijd'
 import KiesDoelpuntWeg, { scorersVan } from '../components/KiesDoelpuntWeg'
 import { tel } from '../statistiek'
-import { volgendeProgrammaWedstrijd } from '../historie'
 import { lees, OPSLAG, schrijf } from '../opslag'
 import { sorteerWissels, veldKleuren } from '../opstelling'
 import { klokMs, wisselbeurt } from '../speeltijd'
@@ -18,7 +17,7 @@ import './Dashboard.css'
 export default function Dashboard({ naarInstellingen }: { naarInstellingen: () => void }) {
   const { gebruiker } = useAccount()
   const { doelpuntenBijhouden, speeltijdBijhouden } = useHockey()
-  const { spelers, wisselingen, wissel, resetWissels, nieuweOpstelling, verplaats, plaatsIn, score, scoor, haalDoelpuntWeg, resetScore, doelpunten, spelvorm, opstelling, magBewerken, magBeheren, afgesloten, wedstrijd, clubs, weerOpenen, nieuweWedstrijd, speeltijdLog, timer, programma, wedstrijden } = useHockey()
+  const { spelers, wisselingen, wissel, resetWissels, nieuweOpstelling, verplaats, plaatsIn, score, scoor, haalDoelpuntWeg, resetScore, doelpunten, spelvorm, opstelling, magBewerken, magBeheren, afgesloten, wedstrijd, clubs, weerOpenen, speeltijdLog, timer } = useHockey()
   // Eenmalige tip voor beheerders: Wedstrijd opslaan staat bewust onder de vouw. Weg na scrollen of tikken
   const [tipGezien, setTipGezien] = useState(() => lees(OPSLAG, 'tip_opslaan_gezien', false))
   const tip = !!gebruiker && magBeheren && !tipGezien
@@ -30,11 +29,6 @@ export default function Dashboard({ naarInstellingen }: { naarInstellingen: () =
     vak?.addEventListener('scroll', scroll, { passive: true })
     return () => vak?.removeEventListener('scroll', scroll)
   }, [tip])
-  // Na opslaan nog een wedstrijd op dezelfde dag (zaal): de knop noemt die tegenstander
-  const volgendeOpDag = wedstrijd.afgesloten && wedstrijd.datum
-    ? volgendeProgrammaWedstrijd(programma.filter(p => p.datum === wedstrijd.datum && p.id !== wedstrijd.programmaId), wedstrijden, wedstrijd.datum)
-    : undefined
-  const volgendeVandaag = volgendeOpDag ? clubs.find(c => c.id === volgendeOpDag.clubId)?.naam || volgendeOpDag.tegenstander || 'de volgende tegenstander' : ''
   const [modus, setModus] = useState<'wissel' | 'verplaats'>('wissel')
   type Selectie = { id: string; positie: Position; inVeld: boolean } | { leeg: Position }
   const [selectie, setSelectie] = useState<Selectie | null>(null)
@@ -243,12 +237,11 @@ export default function Dashboard({ naarInstellingen }: { naarInstellingen: () =
       <div className="substitutes-list wissels-eronder">{wisselsEronder.map(wisselTegel)}</div>
     )}
 
-    {tip && <button className="dashboard-tip" onClick={tipWeg}>⬇ Scrol omlaag voor Wedstrijd opslaan</button>}
+    {tip && <button className="dashboard-tip" onClick={tipWeg}>⬇ Scrol omlaag voor Start, Beëindigen en Opslaan</button>}
     <div className="dashboard-knoppen">
       {wedstrijd.afgesloten && magBeheren && (
         <>
           <p className="kijker-melding">De wedstrijd is afgesloten en opgeslagen. De uitslag blijft vandaag hier staan.</p>
-          <button className="btn btn-primary" onClick={() => { nieuweWedstrijd(); tel('nieuwe-wedstrijd') }}>{volgendeVandaag ? `Volgende wedstrijd: tegen ${volgendeVandaag}` : 'Nieuwe wedstrijd'}</button>
           <button className="btn btn-secondary" onClick={() => { weerOpenen(); tel('wedstrijd-heropend') }}>Wedstrijd weer openen</button>
         </>
       )}

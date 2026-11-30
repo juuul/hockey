@@ -78,6 +78,11 @@ interface HockeyContextType {
   afgesloten: GespeeldeWedstrijd | null // afgesloten wedstrijd waarvan de uitslag nog op het Dashboard staat
   weerOpenen: () => void
   nieuweWedstrijd: () => void
+  // Stand van de lopende wedstrijd: klaar (niet begonnen) → bezig (klok of stand) → afgelopen (beëindigd of klok aan het eind)
+  begonnen: boolean
+  afgelopen: boolean
+  wedstrijdBeeindigen: () => void
+  verderSpelen: () => void
   wijzigWedstrijd: (id: string, info: WedstrijdInfo, tegenstander: string, stand?: OpgeslagenStand) => void
   verwijderWedstrijd: (id: string) => void
   teamId: string | null
@@ -449,11 +454,19 @@ export function HockeyProvider({ children, teamId = null, magBewerken = true, de
     setWedstrijden(w => (w.some(x => x.id === gespeeld.id) ? w.map(x => (x.id === gespeeld.id ? gespeeld : x)) : [...w, gespeeld]))
     setClubs(c => c.map(club => (club.id === clubId ? { ...club, laatstGebruikt: Date.now() } : club)))
     pauzeTimer()
-    zetWedstrijd({ ...info, datum: gespeeld.datum, programmaId: wedstrijd.programmaId, afgesloten: gespeeld.id, bewerkt: undefined })
+    zetWedstrijd({ ...info, datum: gespeeld.datum, programmaId: wedstrijd.programmaId, afgesloten: gespeeld.id, bewerkt: undefined, beeindigd: undefined })
     setHistory([])
   }
 
   // Afgesloten wedstrijd weer bijhouden (zelfde dag); opnieuw afsluiten overschrijft de opgeslagen versie
+  const begonnen = score.wij + score.zij > 0 || timer.opgebouwd > 0 || timer.gestartOp !== null
+  const afgelopen = !!wedstrijd.beeindigd || (timer.gestartOp === null && timer.opgebouwd >= wedstrijdDuur(schemaVoor(spelvorm)))
+  const wedstrijdBeeindigen = () => {
+    if (timer.gestartOp !== null) pauzeTimer()
+    zetWedstrijd({ ...wedstrijd, beeindigd: true })
+  }
+  const verderSpelen = () => zetWedstrijd({ ...wedstrijd, beeindigd: undefined })
+
   const weerOpenen = () => {
     if (!wedstrijd.afgesloten) return
     zetWedstrijd({ ...wedstrijd, afgesloten: undefined, bewerkt: wedstrijd.afgesloten })
@@ -680,7 +693,7 @@ export function HockeyProvider({ children, teamId = null, magBewerken = true, de
   }
 
   return (
-    <HockeyContext.Provider value={{ doelpuntenBijhouden, speeltijdBijhouden, spelers, wisselingen, vastePosities, addSpeler, deleteSpeler, zetMeedoen, plaatsIn, wissel, resetWissels, nieuweOpstelling, verplaats, undo, canUndo: history.length > 0 && !(spelvormVan(history[history.length - 1].opstelling) !== spelvorm && (timer.gestartOp !== null || timer.opgebouwd > 0)), setVastePositie, score, scoor, haalDoelpuntWeg, resetScore, resetTeamRegistratie, doelpunten, shootouts, neemShootout, haalShootoutWeg, spelvorm, opstelling, kiesOpstelling, timer, startTimer, pauzeTimer, stopTimer, zetKlok, allesResetten, clubs, clubToevoegen, hernoemClub, verwijderClub, wedstrijd, zetWedstrijd, wedstrijden, wedstrijdAfsluiten, speeltijdLog, afgesloten, weerOpenen, nieuweWedstrijd, wijzigWedstrijd, verwijderWedstrijd, programma, bewaarProgramma, verwijderProgramma, teamId, magBewerken: magBewerken && !wedstrijd.afgesloten, magBeheren: magBewerken, demo, sync: teamId ? sync : null, live: teamId ? live : null, nuSynchroniseren, overnemenVraag, overnemen }}>
+    <HockeyContext.Provider value={{ doelpuntenBijhouden, speeltijdBijhouden, spelers, wisselingen, vastePosities, addSpeler, deleteSpeler, zetMeedoen, plaatsIn, wissel, resetWissels, nieuweOpstelling, verplaats, undo, canUndo: history.length > 0 && !(spelvormVan(history[history.length - 1].opstelling) !== spelvorm && (timer.gestartOp !== null || timer.opgebouwd > 0)), setVastePositie, score, scoor, haalDoelpuntWeg, resetScore, resetTeamRegistratie, doelpunten, shootouts, neemShootout, haalShootoutWeg, spelvorm, opstelling, kiesOpstelling, timer, startTimer, pauzeTimer, stopTimer, zetKlok, allesResetten, clubs, clubToevoegen, hernoemClub, verwijderClub, wedstrijd, zetWedstrijd, wedstrijden, wedstrijdAfsluiten, speeltijdLog, afgesloten, weerOpenen, nieuweWedstrijd, begonnen, afgelopen, wedstrijdBeeindigen, verderSpelen, wijzigWedstrijd, verwijderWedstrijd, programma, bewaarProgramma, verwijderProgramma, teamId, magBewerken: magBewerken && !wedstrijd.afgesloten, magBeheren: magBewerken, demo, sync: teamId ? sync : null, live: teamId ? live : null, nuSynchroniseren, overnemenVraag, overnemen }}>
       {children}
     </HockeyContext.Provider>
   )
