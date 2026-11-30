@@ -14,6 +14,14 @@ export function volgendeProgrammaWedstrijd(programma: ProgrammaItem[], wedstrijd
       && !(p.clubId && wedstrijden.some(w => w.datum === p.datum && w.clubId === p.clubId)))
 }
 
+// Komende, nog niet gespeelde programmawedstrijden op datum en aanvang (bladeren op het Dashboard)
+export function komendeWedstrijden(programma: ProgrammaItem[], wedstrijden: GespeeldeWedstrijd[], vandaagStr: string): ProgrammaItem[] {
+  return [...programma]
+    .sort((a, b) => a.datum.localeCompare(b.datum) || (a.spelen || '99:99').localeCompare(b.spelen || '99:99'))
+    .filter(p => p.soort === 'wedstrijd' && (p.tot || p.datum) >= vandaagStr
+      && !(p.clubId && wedstrijden.some(w => w.datum === p.datum && w.clubId === p.clubId)))
+}
+
 export function datumTekst(datum: string): string {
   const d = new Date(`${datum}T12:00:00`)
   const metJaar = d.getFullYear() !== new Date().getFullYear()
