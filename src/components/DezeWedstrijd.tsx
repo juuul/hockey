@@ -60,6 +60,9 @@ export function WedstrijdAfsluitenKnop({ kort = false }: { kort?: boolean }) {
   const knop = <button className="btn btn-primary" onClick={() => setVraag('afsluiten')}>{wedstrijd.bewerkt ? 'Opnieuw afsluiten' : kort ? 'Afsluiten' : 'Wedstrijd opslaan'}</button>
   return (
     <>
+      {!kort && wedstrijd.datum && <span className="wedstrijd-kaart-info afsluiten-tegenstander">
+        {datumTekst(wedstrijd.datum)}{komend[plek]?.spelen ? ` · ${komend[plek].spelen}` : ''}
+      </span>}
       {kort ? knop : <div className="afsluiten-rij">
         <button className="btn btn-secondary afsluiten-blader" aria-label="Vorige wedstrijd" title="Vorige wedstrijd"
           disabled={begonnen || plek <= 0} onClick={() => kies(komend[plek - 1])}>◀</button>
