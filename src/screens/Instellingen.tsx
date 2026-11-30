@@ -13,11 +13,13 @@ import PlanningDocumenten from '../components/PlanningDocumenten'
 import VerzamelenInstellen from '../components/VerzamelenInstellen'
 import TeamAanmelden, { TeamKoppelen } from '../components/TeamSelectie'
 import EmailBevestigen from '../components/EmailBevestigen'
+import StartChecklist, { type StartScherm } from '../components/StartChecklist'
+import KindKiezen from '../components/KindKiezen'
 import '../components/Modal.css'
 import './Instellingen.css'
 
 export type LinkSoort = 'uitnodiging' | 'wachtwoord' | 'aanmelding' | 'kijk' | 'aanvraag' | 'toegang' | 'bevestigen'
-export type AccountStart = { soort: LinkSoort; token: string } | null
+export type AccountStart = { soort: LinkSoort; token: string } | { soort: 'aanmelden'; keuze: 'bestaand' | 'nieuw' } | null
 
 type InstellingMenu = 'teams' | 'teaminstellingen' | 'verzamelen' | 'weergave' | 'aanvragen' | 'beheer' | 'globaal' | 'planning'
 type Weergave = ({ soort: 'hoofd' } | { soort: 'team'; id: string } | { soort: 'aanmelden'; keuze: 'bestaand' | 'nieuw'; stap?: 1 | 2 | 3 } | { soort: 'gebruik' | InstellingMenu } | { soort: LinkSoort; token: string }) & { terugNaar?: InstellingMenu }
@@ -25,7 +27,7 @@ type Weergave = ({ soort: 'hoofd' } | { soort: 'team'; id: string } | { soort: '
 const ROLLEN: Rol[] = ['beheerder', 'kijker']
 
 // Tabblad Instellingen: account, teams en alles rond inloggen. Links uit mails openen hier een eigen weergave
-export default function Instellingen({ start, startGebruikt, naarDashboard }: { start: AccountStart; startGebruikt: () => void; naarDashboard: () => void }) {
+export default function Instellingen({ start, startGebruikt, naarDashboard, naar }: { start: AccountStart; startGebruikt: () => void; naarDashboard: () => void; naar: (scherm: StartScherm) => void }) {
   const { gebruiker, actiefTeam } = useAccount()
   const [weergave, setWeergave] = useState<Weergave>(start ?? { soort: 'hoofd' })
   const terug = () => setWeergave(w => w.soort === 'aanmelden' && (w.stap ?? 1) > 1
@@ -102,7 +104,7 @@ export default function Instellingen({ start, startGebruikt, naarDashboard }: { 
         {weergave.soort === 'toegang' && <ToegangBeoordelen token={weergave.token} />}
         {weergave.soort === 'kijk' && <MeekijkenStart waarde={weergave.token} klaar={() => { terug(); naarDashboard() }} annuleer={terug} />}
         {weergave.soort === 'hoofd' && (gebruiker
-          ? <Overzicht gebruiker={gebruiker} openTeam={id => setWeergave({ soort: 'team', id })} openMenu={openMenu} />
+          ? <Overzicht gebruiker={gebruiker} openTeam={id => setWeergave({ soort: 'team', id })} openMenu={openMenu} naar={naar} />
           : <Inloggen aanmelden={keuze => setWeergave({ soort: 'aanmelden', keuze })} />)}
         {weergave.soort === 'hoofd' && !gebruiker && <>
           <div className="instellingen-menu"><MenuRegel tekst="Weergave" sub={THEMAS.find(t => t.id === leesThema())?.naam} open={() => openMenu('weergave')} /></div>
@@ -218,14 +220,18 @@ function MenuRegel({ tekst, sub, open }: { tekst: string; sub?: string; open: ()
   </button>
 }
 
-function Overzicht({ gebruiker, openTeam, openMenu }: { gebruiker: Gebruiker; openTeam: (id: string) => void; openMenu: (menu: InstellingMenu) => void }) {
-  const { teams, teamsLaden, actiefTeam, actiefTeamId, kiesTeam, aanvragen, uitloggen } = useAccount()
+function Overzicht({ gebruiker, openTeam, openMenu, naar }: { gebruiker: Gebruiker; openTeam: (id: string) => void; openMenu: (menu: InstellingMenu) => void; naar: (scherm: StartScherm) => void }) {
+  const { teams, teamsLaden, actiefTeam, actiefTeamId, kiesTeam, aanvragen, uitloggen, mijnKinderen, zetMijnKinderen } = useAccount()
+  const { spelers } = useHockey()
   const [fout, setFout] = useState<string | null>(null)
+  const [kiesKind, setKiesKind] = useState(false)
+  const kinderen = mijnKinderen.map(id => spelers.find(s => s.id === id)?.naam).filter(Boolean).join(', ')
   useEffect(() => { teamsLaden().catch(err => setFout(foutTekst(err))) }, [teamsLaden])
   const rol = actiefTeam ? rolIn(actiefTeam, gebruiker.id) : null
   const beheert = !!actiefTeam && (gebruiker.superadmin || rol === 'beheerder')
   const aantal = aanvragen.toegang.length + aanvragen.teams.length
   return <div className="instellingen-overzicht">
+    {beheert && <StartChecklist naar={naar} />}
     <section className="instellingen-teamoverzicht" aria-label="Mijn teams">
       <h2>Mijn teams</h2>
       <div className="instellingen-menu instellingen-teams">
@@ -243,6 +249,7 @@ function Overzicht({ gebruiker, openTeam, openMenu }: { gebruiker: Gebruiker; op
       {beheert && <MenuRegel tekst="Leden" open={() => openTeam(actiefTeam!.id)} />}
       {beheert && <MenuRegel tekst="Teaminstellingen" open={() => openMenu('teaminstellingen')} />}
       {beheert && <MenuRegel tekst="Verzameltijd" sub="Automatisch berekend" open={() => openMenu('verzamelen')} />}
+      {actiefTeam && spelers.length > 0 && <MenuRegel tekst="Mijn kind" sub={kinderen || 'Nog niet gekozen'} open={() => setKiesKind(true)} />}
       <MenuRegel tekst="Weergave" sub={THEMAS.find(t => t.id === leesThema())?.naam} open={() => openMenu('weergave')} />
       {gebruiker.superadmin && <MenuRegel tekst="Beheer" open={() => openMenu('beheer')} />}
     </div>
@@ -252,6 +259,7 @@ function Overzicht({ gebruiker, openTeam, openMenu }: { gebruiker: Gebruiker; op
       <p className="account-uitleg">Ingelogd als {gebruiker.name || gebruiker.email} · <a href="./privacy.html" target="_blank" rel="noreferrer">Privacy</a> · <a href="./voorwaarden.html" target="_blank" rel="noreferrer">Gebruiksvoorwaarden</a></p>
     </>}
     <Melding tekst={fout} fout />
+    {kiesKind && <KindKiezen gekozen={mijnKinderen} onKlaar={ids => { zetMijnKinderen(ids); tel('kind-gekozen'); setKiesKind(false) }} onClose={() => setKiesKind(false)} />}
   </div>
 }
 

@@ -11,7 +11,10 @@ import Historie from './screens/Historie'
 import Programma from './screens/Programma'
 import Shootout from './screens/Shootout'
 import Verversen from './components/Verversen'
-import { OPSLAG } from './opslag'
+import { lees, OPSLAG, schrijf } from './opslag'
+import Welkom, { WELKOM_SLEUTEL } from './components/Welkom'
+import KindKiezen from './components/KindKiezen'
+import { tel } from './statistiek'
 import { useTerug } from './terug'
 import { heeftShootouts, standaardSpelvorm } from './types'
 import './App.css'
@@ -36,14 +39,44 @@ interface Navigatie {
   setScreen: (s: Scherm) => void
   start: AccountStart
   startGebruikt: () => void
+  naarAanmelden: (keuze: 'bestaand' | 'nieuw') => void
 }
 
-function AppContent({ screen, setScreen, start, startGebruikt }: Navigatie) {
+// Echte gegevens van deze app op de telefoon (spelers, programma, wedstrijden … of teamgegevens): dan is het geen eerste keer.
+// Technische sleutels die bij het opstarten worden gezet (toestel, backend) tellen niet mee
+function heeftAppGegevens(): boolean {
+  try {
+    return ['spelers', 'programma', 'wedstrijden', 'clubs', 'opstelling', 'score', 'timer', 'wedstrijd'].some(k => localStorage.getItem(`${OPSLAG}_${k}`) !== null)
+      || Object.keys(localStorage).some(k => k.startsWith(`${OPSLAG}_t_`))
+  } catch { return false }
+}
+
+// Ouders (kijkers) zien alleen wat voor hen werkt: meekijken, programma, historie en instellingen
+const KIJKER_TABS: Scherm[] = ['dashboard', 'programma', 'historie', 'instellingen']
+
+function AppContent({ screen, setScreen, start, startGebruikt, naarAanmelden }: Navigatie) {
   const scrollVak = useRef<HTMLDivElement>(null)
   useEffect(() => scrollVak.current ? herstelScrollNaUpdate(scrollVak.current) : undefined, [])
-  const { sync, live, demo, clubs, wedstrijd, spelvorm, timer, nuSynchroniseren } = useHockey()
+  const { sync, live, demo, clubs, wedstrijd, spelvorm, timer, nuSynchroniseren, spelers } = useHockey()
+  const { gebruiker, actiefTeam, actiefTeamId, magBewerken: beheert, mijnKinderen, zetMijnKinderen } = useAccount()
+  // Pas kijker als het team (met rollen) bekend is; tijdens het laden niet even de beheertabbladen weghalen
+  const kijker = !!gebruiker && !!actiefTeam && !beheert
+  // Eerste keer openen zonder account (en niet via een link uit een mail): eerst kiezen wat je wilt
+  // Alleen op een echt nieuwe telefoon: wie al gegevens van de app heeft (zonder account), krijgt dit niet alsnog
+  const [welkom, setWelkom] = useState(() => demo && !start && !location.hash && !lees(OPSLAG, WELKOM_SLEUTEL, false) && !heeftAppGegevens())
+  // Na aansluiten als ouder: één keer vragen wie je kind is (per team, op deze telefoon)
+  const kindSleutel = `kind_gevraagd_${actiefTeamId}`
+  const [kindVraag, setKindVraag] = useState(false)
+  useEffect(() => {
+    if (kijker && spelers.length > 0 && mijnKinderen.length === 0 && !lees(OPSLAG, kindSleutel, false)) setKindVraag(true)
+  }, [kijker, spelers.length, mijnKinderen.length, kindSleutel])
+  const kindKlaar = (ids?: string[]) => {
+    if (ids) { zetMijnKinderen(ids); tel('kind-gekozen') }
+    schrijf(OPSLAG, kindSleutel, true)
+    setKindVraag(false)
+  }
   // Shoot-out alleen bij O10 en O9; bij een andere categorie terug naar het Dashboard
-  const tabs = TABS.filter(t => t.id !== 'shootout' || heeftShootouts(spelvorm))
+  const tabs = TABS.filter(t => (t.id !== 'shootout' || heeftShootouts(spelvorm)) && (!kijker || KIJKER_TABS.includes(t.id)))
   if (!tabs.some(t => t.id === screen)) screen = 'dashboard'
   // Terugknop van de telefoon: van een ander tabblad naar het Dashboard
   useTerug(screen !== 'dashboard', () => setScreen('dashboard'))
@@ -61,6 +94,18 @@ function AppContent({ screen, setScreen, start, startGebruikt }: Navigatie) {
     && (!sync || (sync.geladen && !sync.wachtend && !sync.offline && !sync.fout))
     && (!live || (live.verbonden && !live.wachtend))
   useEffect(() => scrollVak.current ? automatischVerversen(scrollVak.current, () => verversRef.current(), () => veiligRef.current) : undefined, [])
+
+  if (welkom) return (
+    <div className="mobile-frame">
+      <div className="content" ref={scrollVak}>
+        <Welkom kies={keuze => {
+          setWelkom(false)
+          if (keuze === 'ouder') naarAanmelden('bestaand')
+          else if (keuze === 'beheerder') setScreen('instellingen')
+        }} />
+      </div>
+    </div>
+  )
 
   return (
     <div className="mobile-frame">
@@ -98,13 +143,14 @@ function AppContent({ screen, setScreen, start, startGebruikt }: Navigatie) {
         {screen === 'positions' && <Positions />}
         {screen === 'programma' && <Programma naarDashboard={() => setScreen('dashboard')} />}
         {screen === 'historie' && <Historie />}
-        {screen === 'instellingen' && <Instellingen start={start} startGebruikt={startGebruikt} naarDashboard={() => setScreen('dashboard')} />}
+        {screen === 'instellingen' && <Instellingen start={start} startGebruikt={startGebruikt} naarDashboard={() => setScreen('dashboard')} naar={s => setScreen(s)} />}
       </div>
       <Verversen scrollVak={scrollVak} onVervers={async () => {
         const gegevens = Promise.allSettled([nuSynchroniseren(), teamsLaden(), aanvragenLaden()])
         await Promise.allSettled([gegevens, scrollVak.current ? verversAppVersie(scrollVak.current, gegevens, () => veiligRef.current) : undefined])
       }} />
       <OvernemenVraag />
+      {kindVraag && <KindKiezen titel="Wie is je kind?" annuleer="Later" gekozen={[]} onKlaar={ids => kindKlaar(ids)} onClose={() => kindKlaar()} />}
     </div>
   )
 }
@@ -164,7 +210,8 @@ function MetTeam() {
 
   return (
     <HockeyProvider key={demo ? 'demo' : actiefTeamId ?? 'lokaal'} teamId={demo ? null : actiefTeamId} magBewerken={magBewerken} demo={demo} doelpuntenBijhouden={teamInstellingen.doelpuntenBijhouden} speeltijdBijhouden={teamInstellingen.speeltijdBijhouden} standaard={demo ? null : standaardSpelvorm(actiefTeam?.expand?.officieelTeam?.leeftijd, actiefTeam?.expand?.officieelTeam?.spelvorm)}>
-      <AppContent screen={screen} setScreen={setScreen} start={start} startGebruikt={() => setStart(null)} />
+      <AppContent screen={screen} setScreen={setScreen} start={start} startGebruikt={() => setStart(null)}
+        naarAanmelden={keuze => { setStart({ soort: 'aanmelden', keuze }); setScreen('instellingen') }} />
     </HockeyProvider>
   )
 }

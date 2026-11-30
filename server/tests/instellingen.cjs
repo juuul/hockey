@@ -17,7 +17,7 @@ const token = `${Buffer.from('{}').toString('base64url')}.${Buffer.from(JSON.str
   try {
     const open = async ({ kijker = false, superadmin = false, aanvragen = false } = {}) => {
       if (page) await page.close()
-      page = await browser.newPage()
+      page = await browser.newPage(); await page.evaluateOnNewDocument(() => { localStorage.setItem('hockey_test_backend', 'apart-v1'); localStorage.setItem('hockey_test_welkom_gezien', 'true') })
       page.on('pageerror', e => fouten.push(e.message))
       await page.setViewport({ width: 390, height: 844 })
       await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'dark' }])

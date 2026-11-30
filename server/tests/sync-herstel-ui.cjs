@@ -11,7 +11,7 @@ async function main() {
   const puppeteer = require('/usr/src/app/node_modules/puppeteer')
   const code = fs.readFileSync(process.env.FIXTURE || '/qa/fixture.js', 'utf8')
   const browser = await puppeteer.launch({ executablePath: '/usr/bin/chromium-browser', args: ['--no-sandbox'] })
-  const page = await browser.newPage(), errors = []
+  const page = await browser.newPage(); await page.evaluateOnNewDocument(() => { localStorage.setItem('hockey_test_backend', 'apart-v1'); localStorage.setItem('hockey_test_welkom_gezien', 'true') }), errors = []
   try {
     await page.evaluateOnNewDocument(() => Object.defineProperty(navigator, 'onLine', { get: () => true }))
     page.on('pageerror', e => errors.push(e.message))

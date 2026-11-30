@@ -10,6 +10,7 @@ import { WedstrijdAfsluitenKnop } from '../components/DezeWedstrijd'
 import KiesDoelpuntWeg, { scorersVan } from '../components/KiesDoelpuntWeg'
 import { tel } from '../statistiek'
 import { volgendeProgrammaWedstrijd } from '../historie'
+import { lees, OPSLAG, schrijf } from '../opslag'
 import { sorteerWissels, veldKleuren } from '../opstelling'
 import { klokMs, wisselbeurt } from '../speeltijd'
 import './Dashboard.css'
@@ -18,6 +19,17 @@ export default function Dashboard({ naarInstellingen }: { naarInstellingen: () =
   const { gebruiker } = useAccount()
   const { doelpuntenBijhouden, speeltijdBijhouden } = useHockey()
   const { spelers, wisselingen, wissel, resetWissels, nieuweOpstelling, verplaats, plaatsIn, score, scoor, haalDoelpuntWeg, resetScore, doelpunten, spelvorm, opstelling, magBewerken, magBeheren, afgesloten, wedstrijd, clubs, weerOpenen, nieuweWedstrijd, speeltijdLog, timer, programma, wedstrijden } = useHockey()
+  // Eenmalige tip voor beheerders: Wedstrijd opslaan staat bewust onder de vouw. Weg na scrollen of tikken
+  const [tipGezien, setTipGezien] = useState(() => lees(OPSLAG, 'tip_opslaan_gezien', false))
+  const tip = !!gebruiker && magBeheren && !tipGezien
+  const tipWeg = () => { schrijf(OPSLAG, 'tip_opslaan_gezien', true); setTipGezien(true) }
+  useEffect(() => {
+    if (!tip) return
+    const vak = document.querySelector('.content')
+    const scroll = () => { if (vak && vak.scrollTop > 60) tipWeg() }
+    vak?.addEventListener('scroll', scroll, { passive: true })
+    return () => vak?.removeEventListener('scroll', scroll)
+  }, [tip])
   // Na opslaan nog een wedstrijd op dezelfde dag (zaal): de knop noemt die tegenstander
   const volgendeOpDag = wedstrijd.afgesloten && wedstrijd.datum
     ? volgendeProgrammaWedstrijd(programma.filter(p => p.datum === wedstrijd.datum && p.id !== wedstrijd.programmaId), wedstrijden, wedstrijd.datum)
@@ -156,10 +168,10 @@ export default function Dashboard({ naarInstellingen }: { naarInstellingen: () =
   return (
     <>
     <div className="dashboard">
-      {/* Alleen zonder account: de weg naar inloggen (tabblad Instellingen) */}
+      {/* Alleen zonder account: duidelijk een voorbeeld, met de weg naar inloggen (tabblad Instellingen) */}
       {!gebruiker && (
         <button className="inlog-balk" onClick={naarInstellingen}>
-          <span aria-hidden="true">👤</span> Inloggen
+          <span aria-hidden="true">👤</span> Voorbeeld, niet je echte team · Inloggen
         </button>
       )}
       <div className="score-regel">
@@ -231,6 +243,7 @@ export default function Dashboard({ naarInstellingen }: { naarInstellingen: () =
       <div className="substitutes-list wissels-eronder">{wisselsEronder.map(wisselTegel)}</div>
     )}
 
+    {tip && <button className="dashboard-tip" onClick={tipWeg}>⬇ Scrol omlaag voor Wedstrijd opslaan</button>}
     <div className="dashboard-knoppen">
       {wedstrijd.afgesloten && magBeheren && (
         <>

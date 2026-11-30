@@ -5,7 +5,7 @@ const token = `${Buffer.from('{}').toString('base64url')}.${Buffer.from(JSON.str
 ;(async () => {
   const browser = await puppeteer.launch({ executablePath: '/usr/bin/chromium-browser', args: ['--no-sandbox'] })
   try {
-    const page = await browser.newPage()
+    const page = await browser.newPage(); await page.evaluateOnNewDocument(() => { localStorage.setItem('hockey_test_backend', 'apart-v1'); localStorage.setItem('hockey_test_welkom_gezien', 'true') })
     const user = { id: 'testouder000001', email: 'test@example.invalid', name: 'Voorbeeldouder' }
     const team = { id: 'testgroep000001', naam: 'Voorbeeldteam', beheerders: [user.id], kijkers: [] }
     const spelers = [{ id: 'testspeler00001', team: team.id, naam: 'Voorbeeld', voorkeur1: '', voorkeur2: '' }]

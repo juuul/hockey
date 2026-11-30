@@ -12,7 +12,7 @@ const base = 'http://127.0.0.1:8099', app = process.env.TEST_URL || 'http://127.
   assert.equal(aanmelden.status, 200)
   const browser = await puppeteer.launch({ executablePath: '/usr/bin/chromium-browser', args: ['--no-sandbox'] })
   try {
-    const page = await browser.newPage(), fouten = []
+    const page = await browser.newPage(); await page.evaluateOnNewDocument(() => { localStorage.setItem('hockey_test_backend', 'apart-v1'); localStorage.setItem('hockey_test_welkom_gezien', 'true') }), fouten = []
     page.on('pageerror', e => fouten.push(e.message))
     await page.setViewport({ width: 390, height: 844 })
     await page.evaluateOnNewDocument(({ auth, teams }) => {

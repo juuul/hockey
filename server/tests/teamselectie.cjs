@@ -6,7 +6,7 @@ const appUrl = process.env.TEST_URL || 'http://127.0.0.1:5187/'
 ;(async () => {
   const browser = await puppeteer.launch({ executablePath: '/usr/bin/chromium-browser', args: ['--no-sandbox'] })
   try {
-    const page = await browser.newPage()
+    const page = await browser.newPage(); await page.evaluateOnNewDocument(() => { localStorage.setItem('hockey_test_backend', 'apart-v1'); localStorage.setItem('hockey_test_welkom_gezien', 'true') })
     await page.setViewport({ width: 390, height: 844 })
     await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'dark' }])
     let aanvraag

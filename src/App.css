@@ -134,3 +134,30 @@
   font-size: var(--base-readable-size);
   line-height: 1.25;
 }
+
+/* Welkom: eerste keer openen zonder account */
+.welkom {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+}
+.welkom-titel {
+  margin: 0;
+  font-size: calc(var(--base-readable-size) * 1.25);
+}
+.welkom-uitleg {
+  margin: 0;
+  font-size: var(--base-readable-size);
+}
+.welkom .btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.welkom .btn small {
+  font-size: var(--base-readable-size);
+  font-weight: 400;
+  opacity: 0.85;
+}

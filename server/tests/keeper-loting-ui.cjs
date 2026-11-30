@@ -6,7 +6,7 @@ const url = process.env.TEST_URL || 'http://127.0.0.1:5189/'
  const browser = await puppeteer.launch({executablePath:'/usr/bin/chromium-browser',args:['--no-sandbox']})
  try {
   for(const opstelling of ['2-3-3','zaal-2-1-2']){
-   const page = await browser.newPage();await page.setViewport({width:390,height:844})
+   const page = await browser.newPage(); await page.evaluateOnNewDocument(() => { localStorage.setItem('hockey_test_backend', 'apart-v1'); localStorage.setItem('hockey_test_welkom_gezien', 'true') });await page.setViewport({width:390,height:844})
    const fouten=[];page.on('pageerror',e=>fouten.push(e.message))
    await page.setRequestInterception(true)
    page.on('request',req=>{const u=new URL(req.url());return u.hostname===new URL(url).hostname&&!u.pathname.includes('/api/')?req.continue():req.abort()})
@@ -41,7 +41,7 @@ const url = process.env.TEST_URL || 'http://127.0.0.1:5189/'
    await page.close()
   }
   // Een nieuwe wedstrijd gebruikt dezelfde keeperloting en reset wel de tellers.
-  const p=await browser.newPage();await p.setRequestInterception(true)
+  const p=await browser.newPage(); await p.evaluateOnNewDocument(() => { localStorage.setItem('hockey_test_backend', 'apart-v1'); localStorage.setItem('hockey_test_welkom_gezien', 'true') });await p.setRequestInterception(true)
   p.on('request',req=>{const u=new URL(req.url());return u.hostname===new URL(url).hostname&&!u.pathname.includes('/api/')?req.continue():req.abort()})
   await p.evaluateOnNewDocument(()=>{
    localStorage.clear();localStorage.setItem('hockey_test_backend','apart-v1')

@@ -6,7 +6,7 @@ const url=process.env.TEST_URL||'http://127.0.0.1:5189/'
  const browser=await puppeteer.launch({executablePath:'/usr/bin/chromium-browser',args:['--no-sandbox']})
  try {
   for(const opstelling of ['2-3-3','zaal-2-1-2']){
-   const page=await browser.newPage();await page.setViewport({width:390,height:844})
+   const page=await browser.newPage(); await page.evaluateOnNewDocument(() => { localStorage.setItem('hockey_test_backend', 'apart-v1'); localStorage.setItem('hockey_test_welkom_gezien', 'true') });await page.setViewport({width:390,height:844})
    const fouten=[];page.on('pageerror',e=>fouten.push(e.message))
    await page.setRequestInterception(true)
    page.on('request',r=>new URL(r.url()).hostname===new URL(url).hostname&&!r.url().includes('/api/')?r.continue():r.abort())

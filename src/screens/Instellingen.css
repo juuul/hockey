@@ -587,3 +587,41 @@ button.account-regel:disabled {
 .team-optie[aria-checked="true"] { border-color: var(--rand-blauw); background: var(--vlak-blauw); }
 .team-optie-waarde { flex-shrink: 0; font-weight: 700; }
 .team-optie:disabled { opacity: .5; cursor: wait; }
+
+/* Aan de slag: checklist voor een nieuwe beheerder */
+.start-checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--vlak-blauw);
+  border: 2px solid var(--rand-blauw);
+  border-radius: 12px;
+}
+.start-checklist-titel {
+  font-size: var(--base-readable-size);
+  font-weight: 700;
+}
+.start-checklist-stap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--base-readable-size);
+}
+.start-checklist-stap.klaar .start-checklist-tekst {
+  color: var(--tekst-zacht);
+  text-decoration: line-through;
+}
+.start-checklist-tekst { flex: 1 1 60%; }
+.start-checklist-knop { flex: 1 1 100%; }
+.start-checklist-weg {
+  min-height: 60px;
+  background: none;
+  border: none;
+  color: var(--blauw-tekst);
+  font: inherit;
+  font-size: var(--base-readable-size);
+  text-decoration: underline;
+  cursor: pointer;
+}

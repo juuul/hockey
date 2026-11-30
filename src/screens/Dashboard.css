@@ -461,3 +461,21 @@
   touch-action: manipulation;
 }
 .wissel-modus-icoon[aria-pressed="true"] { background: #fcd34d; color: #422006; border-color: #f59e0b; }
+
+/* Eenmalige tip: Wedstrijd opslaan staat onder de vouw */
+.dashboard-tip {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  z-index: 20;
+  min-height: 60px;
+  border: 2px solid var(--rand-blauw);
+  border-radius: 12px;
+  background: var(--vlak-blauw);
+  color: var(--blauw-tekst);
+  font: inherit;
+  font-size: var(--base-readable-size);
+  font-weight: 700;
+  cursor: pointer;
+}

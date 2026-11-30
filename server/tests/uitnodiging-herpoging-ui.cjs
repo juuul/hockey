@@ -10,7 +10,7 @@ const email = 'ouder@example.invalid'
     // scenario: per POST-poging wat de 'server' doet
     const draai = async (scenario) => {
       const context = await (browser.createBrowserContext ? browser.createBrowserContext() : browser.createIncognitoBrowserContext())
-      const page = await context.newPage()
+      const page = await context.newPage(); await page.evaluateOnNewDocument(() => { localStorage.setItem('hockey_test_backend', 'apart-v1'); localStorage.setItem('hockey_test_welkom_gezien', 'true') })
       await page.setViewport({ width: 360, height: 640 })
       const log = { posts: 0, logins: 0 }
       await page.setRequestInterception(true)

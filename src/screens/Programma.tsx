@@ -9,6 +9,7 @@ import { thuisUitBekend, thuisUitTekst } from '../programmaLocatie'
 import { programmaBronLink, programmaAfwijkingen } from '../programmaBron'
 import { begeleidingProfiel, begeleidingStandaard, begeleidingPlekken, kiesTaak } from '../begeleiding'
 import { useEffect, useState } from 'react'
+import { programmaGezien } from '../components/StartChecklist'
 import VerzameltijdBerekenen from '../components/VerzameltijdBerekenen'
 import WedstrijdLocatie from '../components/WedstrijdLocatie'
 import Speeldagen from '../components/Speeldagen'
@@ -37,13 +38,14 @@ const LEEG_ITEM = (inst: TeamInstellingen, profiel: string): ProgrammaItem => {
 
 // Tabblad Programma: wedstrijden met tijden, fruit en spelbegeleiding. Beurten van je eigen kind(eren) vallen op
 export default function Programma({ naarDashboard }: { naarDashboard: () => void }) {
-  const { programma, bewaarProgramma, spelers, clubs, magBeheren: magBewerken, wedstrijd, zetWedstrijd, allesResetten, score, timer, wedstrijden, afgesloten, spelvorm } = useHockey()
-  const { mijnKinderen, zetMijnKinderen, teamInstellingen, actiefTeam } = useAccount()
+  const { programma, bewaarProgramma, clubs, magBeheren: magBewerken, wedstrijd, zetWedstrijd, allesResetten, score, timer, wedstrijden, afgesloten, spelvorm } = useHockey()
+  const { teamInstellingen, actiefTeam } = useAccount()
   const profiel = begeleidingProfiel(spelvorm, actiefTeam?.naam, actiefTeam?.expand?.officieelTeam?.spelvorm)
-  // Zaal: wedstrijden per dag op één kaart; taken volgen de hal (eigen hal of elders), niet thuis/uit
+  // Voor de checklist van een nieuwe beheerder: programma is bekeken
+  useEffect(() => { programmaGezien(actiefTeam?.id ?? null) }, [actiefTeam?.id])
+  // Zaal: wedstrijden per dag op één kaart; de hal (eigen hal of elders) staat bovenaan
   const zaal = isZaal(spelvorm) || actiefTeam?.expand?.officieelTeam?.spelvorm === 'Zaal'
   const clubPostcode = useClubPostcode(zaal ? actiefTeam?.expand?.officieelTeam?.clubBronId : undefined)
-  const taak = (p: ProgrammaItem) => (zaal ? taakItem(p, clubPostcode) : p)
   const [planningOpen, setPlanningOpen] = useState(false)
   const [bewerk, setBewerk] = useState<ProgrammaItem | null>(null)
   const [standaardOpen, setStandaardOpen] = useState(false)
@@ -61,21 +63,11 @@ export default function Programma({ naarDashboard }: { naarDashboard: () => void
     naarDashboard()
   }
   const opVeld = (p: ProgrammaItem) => (openWedstrijd ? setKlaarVraag(p) : klaarzetten(p, !!wedstrijd.afgesloten))
-  const [kiesKind, setKiesKind] = useState(false)
-  const [alleenMijn, setAlleenMijn] = useState(false)
   // Standaard alleen wat nog komt; voorbije datums pas op verzoek
   const [toonGeweest, setToonGeweest] = useState(false)
 
-  const naam = (id: string) => spelers.find(s => s.id === id)?.naam ?? ''
   const clubNaam = (p: ProgrammaItem) => clubs.find(c => c.id === p.clubId)?.naam ?? p.tegenstander
-  const beurten = (p: ProgrammaItem) => {
-    const uit: string[] = []
-    if (p.soort !== 'wedstrijd') return uit
-    if (mijnKinderen.includes(p.fruit)) uit.push('fruit')
-    if (mijnKinderen.includes(p.begeleider1) || mijnKinderen.includes(p.begeleider2)) uit.push('begeleiding')
-    if (autoPlekken(taak(p), spelers.length).some(id => mijnKinderen.includes(id))) uit.push('rijden')
-    return uit
-  }
+
 
   const vandaagStr = vandaag()
   const gesorteerd = [...programma].sort(opDatumEnTijd)
@@ -88,7 +80,6 @@ export default function Programma({ naarDashboard }: { naarDashboard: () => void
       ?? (p.clubId ? wedstrijden.find(w => w.datum === p.datum && w.clubId === p.clubId) : undefined)
   const bronLink = programmaBronLink(actiefTeam?.expand?.officieelTeam)
   const volgendeId = komend.find(p => p.soort === 'wedstrijd' && !gespeeld(p))?.id
-  const zichtbaar = (lijst: ProgrammaItem[]) => (alleenMijn ? lijst.filter(p => beurten(p).length > 0) : lijst)
 
   // Onderin elk kaartje (beheerders): Wijzigen, en bij komende wedstrijden Op het veld zetten
   const knoppen = (p: ProgrammaItem, isGeweest: boolean, wijzigen = true) => (
@@ -101,7 +92,6 @@ export default function Programma({ naarDashboard }: { naarDashboard: () => void
   )
 
   const kaart = (p: ProgrammaItem, isGeweest = false, dag: ProgrammaItem[] = [p]) => {
-    const mijn = beurten(p)
     const hal = zaal ? eigenHal(p, clubPostcode) : null
     const datum = p.tot ? `${datumTekst(p.datum)} – ${datumTekst(p.tot)}` : datumTekst(p.datum)
     const inhoud = p.soort === 'vrij' ? (
@@ -149,26 +139,12 @@ export default function Programma({ naarDashboard }: { naarDashboard: () => void
           : knoppen(p, isGeweest))}
       </>
     )
-    const klasse = `prog-kaart ${p.soort} ${mijn.length ? 'mijn' : ''} ${isGeweest ? 'geweest' : ''} ${dag.some(x => x.id === volgendeId) ? 'volgende' : ''}`
+    const klasse = `prog-kaart ${p.soort} ${isGeweest ? 'geweest' : ''} ${dag.some(x => x.id === volgendeId) ? 'volgende' : ''}`
     return <div key={p.id} className={klasse}>{inhoud}</div>
   }
 
   return (
     <div className="programma">
-      <section className="prog-kind">
-        <div className="prog-kind-kop">
-          <span className="prog-kind-titel">Mijn kind</span>
-          {mijnKinderen.filter(naam).map(id => <span key={id} className="prog-chip">{naam(id)}</span>)}
-          <button className="prog-kind-kies" onClick={() => setKiesKind(true)}>{mijnKinderen.length ? 'Wijzig' : 'Kies'}</button>
-        </div>
-        {mijnKinderen.length > 0 ? (
-          <button className={`prog-filter ${alleenMijn ? 'actief' : ''}`} onClick={() => setAlleenMijn(!alleenMijn)} aria-pressed={alleenMijn}>
-            {alleenMijn ? '✓ Alleen mijn beurten' : 'Alleen mijn beurten'}
-          </button>
-        ) : (
-          <p className="prog-uitleg">Kies je kind: dan zie je wanneer jij fruit meeneemt, begeleidt of rijdt.</p>
-        )}
-      </section>
 
       {bronLink && <div className="prog-filters"><a className="btn btn-secondary" href={bronLink} target="_blank" rel="noreferrer">Wedstrijdprogramma</a></div>}
       <div className="prog-filters">
@@ -184,15 +160,14 @@ export default function Programma({ naarDashboard }: { naarDashboard: () => void
       {programma.length === 0 && <p className="prog-uitleg midden">Nog geen programma.{magBewerken ? ' Voeg de eerste datum toe.' : ''}</p>}
       {programma.length > 0 && <h2 className="section-title">{toonGeweest ? 'Geweest (nieuwste eerst)' : 'Nog te spelen'}</h2>}
       {zaal
-        ? perDag(toonGeweest ? zichtbaar(geweest) : zichtbaar(komend)).map(dag => [...dag].sort(opDatumEnTijd)).map(dag => kaart(dag[0], toonGeweest, dag))
-        : (toonGeweest ? zichtbaar(geweest) : zichtbaar(komend)).map(p => kaart(p, toonGeweest))}
-      {programma.length > 0 && (toonGeweest ? zichtbaar(geweest) : zichtbaar(komend)).length === 0 && (
+        ? perDag(toonGeweest ? geweest : komend).map(dag => [...dag].sort(opDatumEnTijd)).map(dag => kaart(dag[0], toonGeweest, dag))
+        : (toonGeweest ? geweest : komend).map(p => kaart(p, toonGeweest))}
+      {programma.length > 0 && (toonGeweest ? geweest : komend).length === 0 && (
         <p className="prog-uitleg midden">
-          {alleenMijn ? (toonGeweest ? 'Geen eerdere beurten van jouw kind.' : 'Geen beurten meer voor jouw kind.') : toonGeweest ? 'Nog niets geweest.' : 'Alles is gespeeld.'}
+          {toonGeweest ? 'Nog niets geweest.' : 'Alles is gespeeld.'}
         </p>
       )}
 
-      {kiesKind && <KindKiezen gekozen={mijnKinderen} onKlaar={ids => { zetMijnKinderen(ids); tel('kind-gekozen'); setKiesKind(false) }} onClose={() => setKiesKind(false)} />}
       {bewerk && <ProgrammaModal start={bewerk} clubPostcode={zaal ? clubPostcode : null} onClose={() => setBewerk(null)} />}
       {standaardOpen && <StandaardBegeleiding onClose={() => setStandaardOpen(false)} />}
       {klaarVraag && (
@@ -211,32 +186,6 @@ export default function Programma({ naarDashboard }: { naarDashboard: () => void
   )
 }
 
-function KindKiezen({ gekozen, onKlaar, onClose }: { gekozen: string[]; onKlaar: (ids: string[]) => void; onClose: () => void }) {
-  useTerug(true, onClose)
-  const { spelers } = useHockey()
-  const [ids, setIds] = useState(gekozen)
-  const wissel = (id: string) => setIds(ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id])
-  return (
-    <div className="modal show">
-      <div className="modal-content" onClick={e => e.stopPropagation()}>
-        <div className="modal-title">Mijn kind</div>
-        <div className="modal-subtitle">Je kunt er meer kiezen.</div>
-        <div className="modal-options">
-          {[...spelers].sort((a, b) => a.naam.localeCompare(b.naam)).map(s => (
-            <button key={s.id} className={`modal-option ${ids.includes(s.id) ? 'selected' : ''}`} onClick={() => wissel(s.id)} aria-pressed={ids.includes(s.id)}>
-              <span className="modal-option-name">{s.naam}</span>
-              {ids.includes(s.id) && <span className="modal-option-place">✓</span>}
-            </button>
-          ))}
-        </div>
-        <div className="modal-actions">
-          <button className="btn btn-secondary" onClick={onClose}>Annuleren</button>
-          <button className="btn btn-primary" onClick={() => onKlaar(ids)}>Klaar</button>
-        </div>
-      </div>
-    </div>
-  )
-}
 
 const NIEUWE_CLUB = '__nieuw__'
 

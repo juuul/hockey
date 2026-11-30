@@ -4,7 +4,7 @@ const puppeteer = require('/usr/src/app/node_modules/puppeteer')
 ;(async () => {
   const browser = await puppeteer.launch({ executablePath: '/usr/bin/chromium-browser', args: ['--no-sandbox'] })
   try {
-    const page = await browser.newPage(); await page.setViewport({ width: 360, height: 640, deviceScaleFactor: 2 })
+    const page = await browser.newPage(); await page.evaluateOnNewDocument(() => { localStorage.setItem('hockey_test_backend', 'apart-v1'); localStorage.setItem('hockey_test_welkom_gezien', 'true') }); await page.setViewport({ width: 360, height: 640, deviceScaleFactor: 2 })
     const fouten = []; page.on('pageerror', e => fouten.push(e.message))
     await page.setRequestInterception(true)
     page.on('request', r => new URL(r.url()).hostname === new URL(process.env.TEST_URL).hostname ? r.continue() : r.abort())

@@ -24,11 +24,11 @@ const verwacht = JSON.parse(process.env.REGRESSIE_TEKSTEN)
       await el.asElement().select(waarde)
     }
 
-    // 1. Niet ingelogd: club zoeken en zaalteam vinden met de gecombineerde filters.
+    // 1. Niet ingelogd, eerste keer: Welkom → Ik ben ouder opent direct Aansluiten bij een team;
+    //    club zoeken en zaalteam vinden met de gecombineerde filters.
     await page.goto(appUrl, { waitUntil: 'load' })
-    await page.waitForSelector('button[aria-label="Instellingen"]')
-    await page.click('button[aria-label="Instellingen"]')
-    await klik('Aansluiten bij een team')
+    await page.waitForSelector('.welkom')
+    await page.evaluate(() => [...document.querySelectorAll('.welkom button')].find(b => b.textContent.includes('Ik ben ouder')).click())
     await page.waitForSelector('input[type="search"]')
     await page.type('input[type="search"]', 'sc')
     await page.waitForFunction(() => [...document.querySelectorAll('.teamselectie-resultaat strong')].some(o => o.textContent === 'SCHC'), { timeout: 20000 })

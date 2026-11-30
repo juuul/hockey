@@ -11,7 +11,7 @@ const js=fs.readFileSync(path.join(site,'assets',asset))
 ;(async()=>{
  const browser=await puppeteer.launch({executablePath:'/usr/bin/chromium-browser',args:['--no-sandbox']})
  try{
-  const page=await browser.newPage();await page.setViewport({width:390,height:844})
+  const page=await browser.newPage(); await page.evaluateOnNewDocument(() => { localStorage.setItem('hockey_test_backend', 'apart-v1'); localStorage.setItem('hockey_test_welkom_gezien', 'true') });await page.setViewport({width:390,height:844})
   let versie=0,controles=0,navigaties=0,fout=false
   const fouten=[];page.on('pageerror',e=>fouten.push(e.message))
   await page.evaluateOnNewDocument(()=>{
