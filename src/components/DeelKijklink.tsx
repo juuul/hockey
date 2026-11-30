@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useAccount } from '../context/AccountContext'
 import { foutTekst, haalAanvraagLink, haalKijkLink, rolIn } from '../server'
 import { tel } from '../statistiek'
+import { OPSLAG, schrijf } from '../opslag'
 import ResetModal from './ResetModal'
 import './DeelKijklink.css'
 
@@ -43,6 +44,8 @@ export default function DeelKijklink({ soort = 'kijk', compact = false, knop = f
       const url = soort === 'kijk' ? await haalKijkLink(actiefTeam.id, vernieuw) : await haalAanvraagLink(actiefTeam.id, vernieuw)
       if (vernieuw) teamsLaden().catch(() => {})
       tel(`${soort}link-${vernieuw ? 'vernieuwd' : 'gedeeld'}`)
+      // Teamlink gedeeld: de checklist Aan de slag vinkt die stap af (ook zonder dat een ouder al is aangesloten)
+      if (soort === 'kijk') schrijf(OPSLAG, `teamlink_gedeeld_${actiefTeam.id}`, true)
       if (navigator.share) {
         try {
           await navigator.share({ url })

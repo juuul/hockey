@@ -17,7 +17,7 @@ export default function StartChecklist({ naar }: { naar: (scherm: StartScherm) =
   if (!teamId || !actiefTeam || verborgen) return null
   const stappen: { tekst: string; klaar: boolean; actie?: { tekst: string; scherm: StartScherm } }[] = [
     { tekst: 'Spelers toevoegen', klaar: spelers.length > 0, actie: { tekst: 'Naar Spelers', scherm: 'players' } },
-    { tekst: 'Teamlink delen met ouders (knop hieronder)', klaar: (actiefTeam.kijkers?.length ?? 0) > 0 },
+    { tekst: 'Teamlink delen met ouders (knop hieronder)', klaar: (actiefTeam.kijkers?.length ?? 0) > 0 || lees(OPSLAG, `teamlink_gedeeld_${teamId}`, false) },
     { tekst: 'Programma controleren', klaar: lees(OPSLAG, `programma_gezien_${teamId}`, false), actie: { tekst: 'Naar Programma', scherm: 'programma' } },
     { tekst: 'Eerste wedstrijd klaarzetten', klaar: !!wedstrijd.programmaId || wedstrijden.length > 0, actie: { tekst: 'Naar Programma', scherm: 'programma' } },
   ]
