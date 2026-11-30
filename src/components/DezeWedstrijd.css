@@ -118,10 +118,18 @@
 }
 
 /* Pijlen die werken: blauw omlijnd en blauw pijltje (niet grijs) */
-.afsluiten-blader:not(:disabled) {
+.btn.afsluiten-blader:not(:disabled) {
   background: var(--vlak-blauw);
   border: 2px solid var(--blauw-tekst);
   color: var(--blauw-tekst);
+}
+/* Verder spelen: blauw omlijnd, net als werkende pijlen */
+.btn.afsluiten-verder {
+  min-height: 60px;
+  background: var(--vlak-blauw);
+  border: 2px solid var(--blauw-tekst);
+  color: var(--blauw-tekst);
+  font-weight: 700;
 }
 /* Pijlen die nu niet kunnen: duidelijk grijs */
 .afsluiten-blader:disabled {

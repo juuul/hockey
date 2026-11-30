@@ -101,8 +101,9 @@ export function WedstrijdAfsluitenKnop({ kort = false }: { kort?: boolean }) {
         <button className="btn btn-secondary afsluiten-blader" aria-label="Volgende wedstrijd" title={begonnen ? 'Kan pas na opslaan' : 'Volgende wedstrijd'}
           disabled={begonnen || plek >= komend.length - 1} onClick={() => kies(komend[plek + 1])}>▶</button>
       </div>
+      {/* Direct onder Opslaan en net zo opvallend als de werkende pijlen: per ongeluk beëindigd is zo hersteld */}
+      {afgelopen && wedstrijd.beeindigd && <button className="btn afsluiten-verder" onClick={() => { verderSpelen(); tel('wedstrijd-verder') }}>↩ Verder spelen</button>}
       <span className="wedstrijd-kaart-info afsluiten-tegenstander">{tegenstander ? `Tegen ${tegenstander}` : 'Tegenstander nog niet gekozen'}</span>
-      {afgelopen && wedstrijd.beeindigd && <button className="btn btn-secondary" onClick={() => { verderSpelen(); tel('wedstrijd-verder') }}>Verder spelen</button>}
       {vragen}
     </>
   )
