@@ -30,6 +30,7 @@ async function test(soort, scenario, compact, knop) {
     '../context/AccountContext': { useAccount: () => ({ gebruiker: { id: 'testouder' }, actiefTeam: { id: 'testteam', naam: 'Testteam' }, teamsLaden: async () => {} }) },
     '../server': { foutTekst: String, rolIn: () => 'beheerder', haalAanvraagLink: async () => url, haalKijkLink: async () => url },
     '../statistiek': { tel: () => {} },
+    '../opslag': { OPSLAG: 'hockey_test', schrijf: () => {} },
     './ResetModal': {},
     './DeelKijklink.css': {},
   }
