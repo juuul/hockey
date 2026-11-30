@@ -117,6 +117,12 @@
   font-size: var(--base-readable-size);
 }
 
+/* Pijlen die werken: blauw omlijnd en blauw pijltje (niet grijs) */
+.afsluiten-blader:not(:disabled) {
+  background: var(--vlak-blauw);
+  border: 2px solid var(--blauw-tekst);
+  color: var(--blauw-tekst);
+}
 /* Pijlen die nu niet kunnen: duidelijk grijs */
 .afsluiten-blader:disabled {
   opacity: 0.35;
