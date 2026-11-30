@@ -5,7 +5,8 @@ $app.rootCmd.addCommand(new Command({ use: 'testteam-voorbeeld', run: (cmd, args
   if (!data.doelteam || !Array.isArray(data.spelers) || !data.spelers.length || !data.spelers.every(s => /^(?:T|Demo) /.test(s.naam))) throw new Error('Ongeldige fictieve spelers')
   const team = $app.findRecordById('teams', data.doelteam)
   const officieel = $app.findRecordById('catalogus_teams', team.getString('officieelTeam'))
-  if (officieel.getString('bronId') !== '46179') throw new Error('Doelteam is niet het bedoelde SCHC MO11-1-testteam')
+  // Alleen de fictieve testteams van SCHC MO11-1: veld (46179) of zaal (47853)
+  if (!['46179', '47853'].includes(officieel.getString('bronId'))) throw new Error('Doelteam is niet een bedoeld SCHC MO11-1-testteam (veld of zaal)')
   $app.runInTransaction(tx => {
     for (const collectie of ['programma', 'wedstrijden', 'spelers', 'clubs']) {
       for (const record of tx.findRecordsByFilter(collectie, 'team = {:team}', '', 0, 0, { team: team.id })) tx.delete(record)
