@@ -1,20 +1,23 @@
+import type React from 'react'
 import './Modal.css'
 import { useTerug } from '../terug'
 
 interface Props {
   playerName: string
+  titel?: string
+  bericht?: React.ReactNode
   onConfirm: () => void
   onCancel: () => void
 }
 
-export default function DeletePlayerModal({ playerName, onConfirm, onCancel }: Props) {
+export default function DeletePlayerModal({ playerName, titel, bericht, onConfirm, onCancel }: Props) {
   useTerug(true, onCancel)
   return (
     <div className="modal show">
       <div className="modal-content">
-        <div className="modal-title">Speler Verwijderen</div>
+        <div className="modal-title">{titel ?? 'Speler Verwijderen'}</div>
         <div className="modal-subtitle">
-          Weet je het zeker? <strong>{playerName}</strong> verwijderen?
+          {bericht ?? <>Weet je het zeker? <strong>{playerName}</strong> verwijderen?</>}
         </div>
 
         <div className="modal-actions">

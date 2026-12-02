@@ -167,7 +167,7 @@ export default function Dashboard({ naarInstellingen }: { naarInstellingen: () =
     <div className="dashboard">
       {/* Alleen zonder account: uitnodiging om in te loggen voor extra statistieken (tabblad Instellingen), weg te klikken */}
       {!gebruiker && !inlogWeg && (
-        <div className="inlog-balk">
+        <div className="inlog-uitnodiging">
           <button type="button" className="inlog-tekst" onClick={naarInstellingen}>
             <span aria-hidden="true">📊</span> Inloggen voor extra statistieken
           </button>

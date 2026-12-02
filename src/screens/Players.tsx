@@ -7,15 +7,19 @@ import AddPlayerModal from '../components/AddPlayerModal'
 import DeletePlayerModal from '../components/DeletePlayerModal'
 import { tel } from '../statistiek'
 import { opAlfabet } from '../opstelling'
+import { DEMO_SPELERS } from '../demo'
 import './Players.css'
 
 export default function Players() {
   const { doelpuntenBijhouden } = useHockey()
-  const { spelers, addSpeler, deleteSpeler, zetMeedoen, doelpunten, spelvorm, opstelling, kiesOpstelling, timer, magBeheren: magBewerken } = useHockey()
+  const { spelers, addSpeler, deleteSpeler, wisVoorbeeldSpelers, demo, zetMeedoen, doelpunten, spelvorm, opstelling, kiesOpstelling, timer, magBeheren: magBewerken } = useHockey()
   const [showAddModal, setShowAddModal] = useState(false)
   const [showDeleteModal, setShowDeleteModal] = useState(false)
+  const [wisAlles, setWisAlles] = useState(false)
   const [playerToDelete, setPlayerToDelete] = useState<{ id: string; naam: string } | null>(null)
 
+  // Alleen zolang er nog uitsluitend de voorbeeldspelers staan (zonder account)
+  const alleenVoorbeeld = demo && spelers.length > 0 && spelers.every(s => DEMO_SPELERS.some(d => d.id === s.id && d.naam === s.naam))
   const aantalMee = spelers.filter(s => s.meedoen).length
   const wedstrijdBegonnen = timer.gestartOp !== null || timer.opgebouwd > 0
   const opgeslagenSeconden = Math.floor(timer.opgebouwd / 1000)
@@ -101,6 +105,10 @@ export default function Players() {
         ? 'Tik op een speler om aan of af te melden. Wie niet meedoet, komt niet in de opstelling en niet bij de wissels.'
         : 'Alleen beheerders kunnen aan- en afmelden.'}</p>
 
+      {magBewerken && alleenVoorbeeld && (
+        <button className="btn btn-secondary" onClick={() => setWisAlles(true)}>Alle voorbeeldspelers weghalen</button>
+      )}
+
       <div className="players-list">
         {opAlfabet(spelers).map(player => (
           <div key={player.id} className={`player-card ${player.meedoen ? 'doet-mee' : 'doet-niet-mee'}`}>
@@ -151,6 +159,16 @@ export default function Players() {
           bestaandeNamen={spelers.map(s => s.naam)}
           onAdd={handleAddPlayer}
           onClose={() => setShowAddModal(false)}
+        />
+      )}
+
+      {wisAlles && (
+        <DeletePlayerModal
+          playerName=""
+          titel="Voorbeeldspelers weghalen"
+          bericht={<>Alle {spelers.length} voorbeeldspelers weghalen? Daarna voeg je zelf je spelers toe.</>}
+          onConfirm={() => { wisVoorbeeldSpelers(); tel('voorbeeldspelers-weg'); setWisAlles(false) }}
+          onCancel={() => setWisAlles(false)}
         />
       )}
 

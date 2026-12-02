@@ -341,6 +341,27 @@
   flex: 0 0 auto;
   min-height: 60px;
   display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 2px solid var(--rand-blauw);
+  border-radius: 10px;
+  background: var(--vlak-blauw);
+  color: var(--blauw-donker-tekst);
+  font-family: inherit;
+  font-size: var(--base-readable-size);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.inlog-balk:active {
+  background: var(--vlak-blauw-actief);
+}
+
+.inlog-uitnodiging {
+  flex: 0 0 auto;
+  min-height: 60px;
+  display: flex;
   align-items: stretch;
   border: 2px solid var(--rand-blauw);
   border-radius: 10px;
