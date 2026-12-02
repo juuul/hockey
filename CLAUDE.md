@@ -39,7 +39,7 @@ Iconen, alle even breed; alleen het actieve tabblad toont zijn naam. Gekozen tab
 6. **Shoot-out** (alleen O10/O9, `heeftShootouts`): wie nam er hoeveel, minst genomen bovenaan.
 7. **Instellingen** (`src/screens/Instellingen.tsx`): inloggen, teams, leden, links uit mails, weergave; superadmin ook "Gebruik per team".
 
-**Niet ingelogd** (`demo`): alles werkt alleen op de telefoon, lege telefoon begint met voorbeeldgegevens (`src/demo.ts`). De eerste keer (zonder mail-link) eerst **Welkom** (`src/components/Welkom.tsx`): Ik ben ouder (→ Aansluiten bij een team), Ik beheer een team (→ Instellingen), Eerst rondkijken (voorbeeld; de balk op het Dashboard zegt "Voorbeeld, niet je echte team · Inloggen"). Eenmalig per telefoon.
+**Niet ingelogd** (`demo`): alles werkt alleen op de telefoon, lege telefoon begint met voorbeeldgegevens (`src/demo.ts`). De eerste keer (zonder mail-link) eerst **Welkom** (`src/components/Welkom.tsx`): Ik ben ouder (→ Aansluiten bij een team), Ik beheer een team (→ Instellingen), Eerst rondkijken (voorbeeld; de balk op het Dashboard zegt "Inloggen voor extra statistieken" en is met het kruisje weg te klikken, per telefoon onthouden). Eenmalig per telefoon.
 
 **Nieuwe gebruikers**: kijkers (ouders) zien alleen Wedstrijd, Programma, Historie en Instellingen (pas als het team met rollen geladen is). Na aansluiten vraagt de app één keer "Wie is je kind?" (Later mag; per team op de telefoon onthouden); wijzigen via Instellingen → Mijn kind. Beheerders zien bovenaan Instellingen **Aan de slag** (`StartChecklist`: spelers, teamlink, programma bekeken, eerste wedstrijd klaar; verdwijnt als alles klaar is of na Verbergen) en op het Dashboard eenmalig de tip "Scrol omlaag voor Start, Beëindigen en Opslaan" (weg na scrollen of tikken).
 

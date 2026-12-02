@@ -341,20 +341,40 @@
   flex: 0 0 auto;
   min-height: 60px;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
+  align-items: stretch;
   border: 2px solid var(--rand-blauw);
   border-radius: 10px;
   background: var(--vlak-blauw);
   color: var(--blauw-donker-tekst);
+  font-weight: 700;
+  overflow: hidden;
+}
+
+.inlog-tekst,
+.inlog-kruis {
+  border: 0;
+  background: none;
+  color: inherit;
   font-family: inherit;
   font-size: var(--base-readable-size);
-  font-weight: 700;
+  font-weight: inherit;
   cursor: pointer;
 }
 
-.inlog-balk:active {
+.inlog-tekst {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.inlog-kruis {
+  flex: 0 0 60px;
+}
+
+.inlog-tekst:active,
+.inlog-kruis:active {
   background: var(--vlak-blauw-actief);
 }
 

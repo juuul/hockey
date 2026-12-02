@@ -22,6 +22,9 @@ export default function Dashboard({ naarInstellingen }: { naarInstellingen: () =
   const [tipGezien, setTipGezien] = useState(() => lees(OPSLAG, 'tip_opslaan_gezien', false))
   const tip = !!gebruiker && magBeheren && !tipGezien
   const tipWeg = () => { schrijf(OPSLAG, 'tip_opslaan_gezien', true); setTipGezien(true) }
+  // Uitnodiging om in te loggen (zonder account): weg te klikken met het kruisje, per telefoon onthouden
+  const [inlogWeg, setInlogWeg] = useState(() => lees(OPSLAG, 'inlogtip_weg', false))
+  const inlogTipWeg = () => { schrijf(OPSLAG, 'inlogtip_weg', true); setInlogWeg(true) }
   useEffect(() => {
     if (!tip) return
     const vak = document.querySelector('.content')
@@ -162,11 +165,14 @@ export default function Dashboard({ naarInstellingen }: { naarInstellingen: () =
   return (
     <>
     <div className="dashboard">
-      {/* Alleen zonder account: duidelijk een voorbeeld, met de weg naar inloggen (tabblad Instellingen) */}
-      {!gebruiker && (
-        <button className="inlog-balk" onClick={naarInstellingen}>
-          <span aria-hidden="true">👤</span> Voorbeeld, niet je echte team · Inloggen
-        </button>
+      {/* Alleen zonder account: uitnodiging om in te loggen voor extra statistieken (tabblad Instellingen), weg te klikken */}
+      {!gebruiker && !inlogWeg && (
+        <div className="inlog-balk">
+          <button type="button" className="inlog-tekst" onClick={naarInstellingen}>
+            <span aria-hidden="true">📊</span> Inloggen voor extra statistieken
+          </button>
+          <button type="button" className="inlog-kruis" onClick={inlogTipWeg} aria-label="Melding sluiten">✕</button>
+        </div>
       )}
       <div className="score-regel">
         <button className="score-min" onClick={wijEraf} disabled={!magBewerken || score.wij === 0} aria-label="Doelpunt wij eraf">−</button>
