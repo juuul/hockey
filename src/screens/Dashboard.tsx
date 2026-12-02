@@ -17,7 +17,7 @@ import './Dashboard.css'
 export default function Dashboard({ naarInstellingen }: { naarInstellingen: () => void }) {
   const { gebruiker } = useAccount()
   const { doelpuntenBijhouden, speeltijdBijhouden } = useHockey()
-  const { spelers, wisselingen, wissel, resetWissels, nieuweOpstelling, verplaats, plaatsIn, score, scoor, haalDoelpuntWeg, resetScore, doelpunten, spelvorm, opstelling, magBewerken, magBeheren, afgesloten, wedstrijd, clubs, weerOpenen, speeltijdLog, timer } = useHockey()
+  const { spelers, wisselingen, wissel, resetWedstrijd, nieuweOpstelling, verplaats, plaatsIn, score, scoor, haalDoelpuntWeg, resetScore, doelpunten, spelvorm, opstelling, magBewerken, magBeheren, afgesloten, wedstrijd, clubs, weerOpenen, speeltijdLog, timer } = useHockey()
   // Eenmalige tip voor beheerders: Wedstrijd opslaan staat bewust onder de vouw. Weg na scrollen of tikken
   const [tipGezien, setTipGezien] = useState(() => lees(OPSLAG, 'tip_opslaan_gezien', false))
   const tip = !!gebruiker && magBeheren && !tipGezien
@@ -47,7 +47,7 @@ export default function Dashboard({ naarInstellingen }: { naarInstellingen: () =
       : spelers.some(s => s.id === gekozen.id && s.meedoen && s.inVeld === gekozen.inVeld && s.positie === gekozen.positie)
     if (!geldig || !magBewerken) kies(null)
   }, [spelers, magBewerken])
-  const [vraag, setVraag] = useState<'wissels' | 'opstelling' | null>(null)
+  const [vraag, setVraag] = useState<'wedstrijd' | 'opstelling' | null>(null)
   const [kiesScorer, setKiesScorer] = useState(false)
   const [kiesWeg, setKiesWeg] = useState(false)
   const huidigeScorers = scorersVan(doelpunten.map(id => ({ spelerId: id, naam: spelers.find(s => s.id === id)?.naam ?? 'Onbekend' })))
@@ -133,9 +133,9 @@ export default function Dashboard({ naarInstellingen }: { naarInstellingen: () =
   }
 
   const bevestigVraag = () => {
-    if (vraag === 'wissels') resetWissels()
+    if (vraag === 'wedstrijd') resetWedstrijd()
     else nieuweOpstelling()
-    tel(vraag === 'wissels' ? 'reset' : 'nieuwe-opstelling')
+    tel(vraag === 'wedstrijd' ? 'reset-wedstrijd' : 'nieuwe-opstelling')
     setVraag(null)
   }
 
@@ -256,7 +256,7 @@ export default function Dashboard({ naarInstellingen }: { naarInstellingen: () =
       {magBewerken && (
         <>
           <button className="btn btn-secondary" onClick={() => setVraag('opstelling')}>Nieuwe opstelling</button>
-          <button className="btn btn-secondary" onClick={() => setVraag('wissels')}>Reset wissels</button>
+          <button className="btn btn-secondary" onClick={() => setVraag('wedstrijd')}>Reset wedstrijd</button>
           <button className="btn btn-secondary" onClick={() => { resetScore(); tel('score-reset') }} disabled={score.wij === 0 && score.zij === 0}>Score 0 – 0</button>
         </>
       )}
@@ -279,15 +279,16 @@ export default function Dashboard({ naarInstellingen }: { naarInstellingen: () =
         />
       )}
 
-      {vraag === 'wissels' && (
+      {vraag === 'wedstrijd' && (
         <ResetModal
-          titel="Wissels resetten?"
+          titel="Wedstrijd resetten?"
           regels={[
-            { icoon: '↺', tekst: 'Alle wisseltellers op 0, ook op de bank' },
-            { icoon: '🟢', tekst: 'Kleuren in het veld weer groen' },
-            { icoon: '📍', tekst: 'Opstelling blijft staan' },
+            { icoon: '↺', tekst: 'Alle wisseltellers op 0 en kleuren weer groen' },
+            { icoon: '⚽', tekst: 'Score 0 – 0, doelpunten en shoot-outs weg' },
+            { icoon: '⏱', tekst: 'Klok op 0:00 en speeltijd gewist' },
+            { icoon: '📍', tekst: 'Opstelling en tegenstander blijven staan' },
           ]}
-          bevestig="Ja, reset wissels"
+          bevestig="Ja, reset wedstrijd"
           onConfirm={bevestigVraag}
           onCancel={() => setVraag(null)}
         />
