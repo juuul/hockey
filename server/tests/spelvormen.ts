@@ -14,7 +14,8 @@ for (const vorm of SPELVORMEN) {
 }
 assert.equal(schemaVoor('zaaljeugd6')[0].lengte,15*60000)
 assert.equal(schemaVoor('zaaljeugd6')[1].lengte,3*60000)
-assert.equal(schemaVoor('zaal6')[0].lengte,20*60000)
+assert.equal(schemaVoor('zaal6').length,1)
+assert.equal(wedstrijdDuur(schemaVoor('zaal6')),35*60000)
 assert.equal(wedstrijdDuur(schemaVoor('hockey7')),25*60000)
 const spelers:Player[]=Array.from({length:12},(_,i)=>({id:String(i),naam:'Test '+i,positie:i===0?'K':'CM',isKeeper:i===0,inVeld:i===0,meedoen:true,wisselCount:0}))
 const klein=pasSpelvormAan(spelers,'mini-1-2');assert.equal(klein.length,12);assert.ok(klein.every(p=>!p.isKeeper));assert.equal(klein.filter(p=>p.inVeld).length,3)

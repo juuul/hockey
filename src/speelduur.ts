@@ -1,4 +1,4 @@
-// Speelduur van een wedstrijd (KNHB): 11- en 9-tal (O11 en ouder) 4 kwarten van 17:30, daartussen 2 min pauze,
+// Speelduur van een wedstrijd (KNHB): zaal O11+/senioren 1 x 35 min (wedstrijdtafel houdt de tijd); 11- en 9-tal (O11 en ouder) 4 kwarten van 17:30, daartussen 2 min pauze,
 // 5 min rust, 2 min pauze; 8-tal (O10) 2 helften van 30 min, 6-tal (O9) 2 helften van 25 min, beide met 5 min rust.
 // De timer loopt gewoon door; uit de verstreken tijd volgt vanzelf in welk deel van de wedstrijd je zit.
 
@@ -31,7 +31,7 @@ const helften = (minuten: number, rust = 5): Deel[] => [
   { soort: 'kwart', kwart: 2, lengte: minuten * MIN },
 ]
 
-export const schemaVoor = (spelvorm: Spelvorm): Deel[] => (spelvorm === 'zaal6' ? helften(20,3) : spelvorm === 'zaaljeugd6' ? helften(15,3) : (spelvorm === 'zaalmini3' || spelvorm === 'zaalmini4') ? helften(10,3) : spelvorm === 'mini3' ? helften(15) : spelvorm === 'hockey7' ? [{soort:'kwart',kwart:1,lengte:25*MIN}] : spelvorm === 'hockey5' ? [{soort:'kwart',kwart:1,lengte:10*MIN}] : spelvorm === 8 ? helften(30) : spelvorm === 6 ? helften(25) : SCHEMA)
+export const schemaVoor = (spelvorm: Spelvorm): Deel[] => (spelvorm === 'zaal6' ? [{soort:'kwart',kwart:1,lengte:35*MIN}] : spelvorm === 'zaaljeugd6' ? helften(15,3) : (spelvorm === 'zaalmini3' || spelvorm === 'zaalmini4') ? helften(10,3) : spelvorm === 'mini3' ? helften(15) : spelvorm === 'hockey7' ? [{soort:'kwart',kwart:1,lengte:25*MIN}] : spelvorm === 'hockey5' ? [{soort:'kwart',kwart:1,lengte:10*MIN}] : spelvorm === 8 ? helften(30) : spelvorm === 6 ? helften(25) : SCHEMA)
 const isHelften = (schema: Deel[]) => schema.filter(d => d.soort === 'kwart').length === 2
 
 export interface Fase {
@@ -76,4 +76,4 @@ export const deelNaam = (d: Deel | null, schema: Deel[] = SCHEMA) =>
 
 // Kort voor onder de keuze van de categorie
 export const speelduurTekst = (spelvorm: Spelvorm) =>
-  spelvorm === 'zaal6' ? '2 × 20 min' : spelvorm === 'zaaljeugd6' ? '2 × 15 min' : (spelvorm === 'zaalmini3' || spelvorm === 'zaalmini4') ? '2 × 10 min' : spelvorm === 'mini3' ? '2 × 15 min' : spelvorm === 'hockey5' ? '1 × 10 min' : spelvorm === 'hockey7' ? '1 × 25 min' : spelvorm === 8 ? '2 × 30 min' : spelvorm === 6 ? '2 × 25 min' : '4 × 17:30'
+  spelvorm === 'zaal6' ? '1 × 35 min' : spelvorm === 'zaaljeugd6' ? '2 × 15 min' : (spelvorm === 'zaalmini3' || spelvorm === 'zaalmini4') ? '2 × 10 min' : spelvorm === 'mini3' ? '2 × 15 min' : spelvorm === 'hockey5' ? '1 × 10 min' : spelvorm === 'hockey7' ? '1 × 25 min' : spelvorm === 8 ? '2 × 30 min' : spelvorm === 6 ? '2 × 25 min' : '4 × 17:30'
