@@ -2,6 +2,7 @@ import { useHockey } from '../context/HockeyContext'
 import { POSITIE_LABEL, Position, veldPosities, heeftKeeper } from '../types'
 import { tel } from '../statistiek'
 import { opAlfabet } from '../opstelling'
+import { liniePositie, LINIE_NAAM, LINIES } from '../speeltijd'
 import './Positions.css'
 
 const KEUZE_NAAM = ['1e keuze', '2e keuze']
@@ -48,12 +49,20 @@ export default function Positions() {
                     >
                       <option value="">Geen {KEUZE_NAAM[keuze]}</option>
                       {waarde === 'K' && !heeftKeeper(spelvorm) && <option value="K" disabled>keeper (bewaard, deze spelvorm heeft geen keeper)</option>}
-                      {posities.map(pos => {
-                        const ook = fieldPlayers.filter(p => p.id !== player.id && vastePosities[p.id]?.includes(pos)).map(p => p.naam)
+                      {LINIES.map(linie => {
+                        const groep = posities.filter(pos => liniePositie(pos) === linie)
+                        if (!groep.length) return null
                         return (
-                          <option key={pos} value={pos}>
-                            {POSITIE_LABEL[pos]}{ook.length ? ` (ook ${ook.join(', ')})` : ''}
-                          </option>
+                          <optgroup key={linie} label={LINIE_NAAM[linie]}>
+                            {groep.map(pos => {
+                              const ook = fieldPlayers.filter(p => p.id !== player.id && vastePosities[p.id]?.includes(pos)).map(p => p.naam)
+                              return (
+                                <option key={pos} value={pos}>
+                                  {POSITIE_LABEL[pos]}{ook.length ? ` (ook ${ook.join(', ')})` : ''}
+                                </option>
+                              )
+                            })}
+                          </optgroup>
                         )
                       })}
                     </select>

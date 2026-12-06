@@ -10,6 +10,9 @@ export type Tijden = Record<Linie, number> // seconden
 const AANVAL: Position[] = ['LW', 'LCV', 'CV', 'RCV', 'RW']
 const MIDDEN: Position[] = ['LM', 'LCM', 'CM', 'RCM', 'RM']
 
+// Linie van een plek in de opstelling (voor het indelen van keuzelijsten)
+export const liniePositie = (p: Position): Linie => p === 'K' ? 'k' : AANVAL.includes(p) ? 'a' : MIDDEN.includes(p) ? 'm' : 'v'
+
 export function linieVan(s: Player): Linie | null {
   if (!s.meedoen) return null
   if (!s.inVeld) return 'w'
