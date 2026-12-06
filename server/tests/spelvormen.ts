@@ -33,4 +33,10 @@ assert.ok(o11.every(s=>s.wisselCount===0))
 assert.ok(!OPSTELLINGEN_PER_SPELVORM[6].includes('1-3-3-1'))
 assert.ok(!OPSTELLINGEN_PER_SPELVORM.zaal6.includes('1-3-3-1'))
 assert.equal(leesOpstelling(JSON.parse(JSON.stringify(maakStand({...stand,opstelling:'1-3-3-1'}))).opstelling),'1-3-3-1')
+for(const n of ['1-3-4','4-3-1'] as const){
+  const o=pasSpelvormAan(spelers,n),pos=OPSTELLINGEN[n].flat()
+  assert.equal(o.filter(s=>s.inVeld).length,9);assert.equal(new Set(pos).size,8)
+  assert.ok(OPSTELLINGEN_PER_SPELVORM[9].includes(n))
+}
+assert.equal(opstellingTekst('1-3-4'),'4-3-1');assert.equal(opstellingTekst('4-3-1'),'1-3-4')
 console.log('SPELVORMEN_OK: aantallen, keeper, zaalduur/rust, wissels, klokstop, omschakelen en live opslag')

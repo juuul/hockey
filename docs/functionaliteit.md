@@ -90,7 +90,7 @@ Posities (van voor naar achter): `LW` links voor, `CV` centraal voor, `RW` recht
 | Spelvorm | In beeld (eerste = standaard) | Intern |
 |---|---|---|
 | 11 spelers (10 + keeper) | 3-4-3, 4-3-3 | 3-4-3, 3-3-4 |
-| 9 spelers (8 + keeper) | 3-3-2, 2-3-3, 3-2-3 | 2-3-3, 3-3-2, 3-2-3 |
+| 9 spelers (8 + keeper) | 3-3-2, 2-3-3, 3-2-3, 4-3-1, 1-3-4 | 2-3-3, 3-3-2, 3-2-3, 1-3-4, 4-3-1 |
 | 8 spelers (7 + keeper, O10) | 2-3-2, 3-3-1, 3-2-2 | 2-3-2, 1-3-3, 2-2-3 |
 | 6 spelers (5 + keeper) | 2-1-2, 1-2-2, 2-2-1 | 2-1-2, 2-2-1, 1-2-2 |
 

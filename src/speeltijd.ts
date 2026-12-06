@@ -7,7 +7,7 @@ export const LINIES: Linie[] = ['a', 'm', 'v', 'k', 'w']
 export const LINIE_NAAM: Record<Linie, string> = { a: 'Aanval', m: 'Middenveld', v: 'Verdediging', k: 'Keeper', w: 'Wissel' }
 export type Tijden = Record<Linie, number> // seconden
 
-const AANVAL: Position[] = ['LW', 'CV', 'RW']
+const AANVAL: Position[] = ['LW', 'LCV', 'CV', 'RCV', 'RW']
 const MIDDEN: Position[] = ['LM', 'LCM', 'CM', 'RCM', 'RM']
 
 export function linieVan(s: Player): Linie | null {
