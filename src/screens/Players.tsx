@@ -82,7 +82,7 @@ export default function Players() {
       <nav className="spelregels-links" aria-label="Spelregels van deze categorie">
         {SPELREGELS[spelvorm].map(regel => <a key={regel.url} href={regel.url} target="_blank" rel="noopener noreferrer">{regel.tekst} ↗</a>)}
       </nav>
-      <div className="spelvorm" role="radiogroup" aria-label="Opstelling">
+      <div className="spelvorm opstelling-keuze" role="radiogroup" aria-label="Opstelling">
         {OPSTELLINGEN_PER_SPELVORM[spelvorm].map(naam => (
           <button
             key={naam}
