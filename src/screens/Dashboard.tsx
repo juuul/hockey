@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { useHockey } from '../context/HockeyContext'
 import { useAccount } from '../context/AccountContext'
-import { OPSTELLINGEN, heeftKeeper, Position, POSITIE_LABEL } from '../types'
+import { OPSTELLINGEN, heeftKeeper, isZaal, Position, POSITIE_LABEL } from '../types'
 import { useTerug } from '../terug'
 import ResetModal from '../components/ResetModal'
 import Timer, { KlokRegel } from '../components/Timer'
@@ -74,6 +74,22 @@ export default function Dashboard({ naarInstellingen }: { naarInstellingen: () =
     return () => clearInterval(id)
   }, [timer.gestartOp])
   const klok = klokMs(timer)
+  // Zaal: 3 minuten lang zien met wie de invaller gewisseld heeft (echte tijd, ook bij stilstaande klok)
+  const WISSELLABEL_MS = 3 * 60 * 1000
+  const laatsteWissel = wisselingen[wisselingen.length - 1]
+  const labelTot = laatsteWissel ? new Date(laatsteWissel.tijdstip).getTime() + WISSELLABEL_MS : 0
+  const [labelNu, setLabelNu] = useState(() => Date.now())
+  useEffect(() => {
+    if (!isZaal(spelvorm) || labelTot <= Date.now()) return
+    setLabelNu(Date.now())
+    const id = setInterval(() => setLabelNu(Date.now()), 1000)
+    return () => clearInterval(id)
+  }, [spelvorm, labelTot])
+  const wisselLabel = (id: string) => {
+    if (!isZaal(spelvorm) || !laatsteWissel || laatsteWissel.inSpeler !== id || labelNu >= labelTot) return null
+    const uit = spelers.find(x => x.id === laatsteWissel.uitSpeler)
+    return uit ? { naam: uit.naam, rest: (labelTot - labelNu) / WISSELLABEL_MS } : null
+  }
   const wisselTegel = (sub: typeof substitutes[number]) => (
     <button key={sub.id} type="button"
       className={`substitute-item ${selectie && 'id' in selectie && selectie.id === sub.id ? 'geselecteerd' : ''}`}
@@ -154,6 +170,9 @@ export default function Dashboard({ naarInstellingen }: { naarInstellingen: () =
           <>
             <div className="name">{player.naam}</div>
             <div className="count">{player.wisselCount}×</div>
+            {(() => { const l = wisselLabel(player.id); return l && (
+              <span className="wissel-label">↔ voor {l.naam}<i style={{ width: `${l.rest * 100}%` }} /></span>
+            ) })()}
           </>
         ) : (
           <div className="name">+</div>

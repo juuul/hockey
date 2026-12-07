@@ -520,3 +520,21 @@
   font-weight: 700;
   cursor: pointer;
 }
+
+/* Zaal: 3 minuten lang zien voor wie de invaller kwam */
+.wissel-label {
+  position: absolute;
+  left: 50%;
+  bottom: -11px;
+  transform: translateX(-50%);
+  overflow: hidden;
+  white-space: nowrap;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: #1e3a8a;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  pointer-events: none;
+}
+.wissel-label i { position: absolute; left: 0; bottom: 0; height: 3px; background: #93c5fd; }
