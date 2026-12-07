@@ -353,15 +353,17 @@ export function HockeyProvider({ children, teamId = null, magBewerken = true, de
     // Geen tellerverandering zonder echte veld/bank-wissel (bv. een dubbele tik).
     if (!uit?.inVeld || !invaller?.meedoen || invaller.inVeld || uitId === inId) return
     remember()
+    // Teller en invalkleur veranderen alleen als de klok loopt; stilstaand/pauze is wel wisselen, maar telt niet.
+    const telt = timer.gestartOp !== null
     setSpelers(spelers.map(s => {
       if (s.id === inId) {
         return { ...s, inVeld: true, positie: positie as Player['positie'] }
       }
       if (s.id === uitId) {
-        return { ...s, inVeld: false, wisselCount: s.wisselCount + 1 }
+        return { ...s, inVeld: false, wisselCount: s.wisselCount + (telt ? 1 : 0) }
       }
       return s
-    }), true)
+    }), telt)
 
     const newWissel: Wissel = {
       id: Date.now().toString(),
