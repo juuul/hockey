@@ -74,8 +74,8 @@ export default function Dashboard({ naarInstellingen }: { naarInstellingen: () =
     return () => clearInterval(id)
   }, [timer.gestartOp])
   const klok = klokMs(timer)
-  // Zaal: 3 minuten wedstrijdtijd lang zien met wie de invaller gewisseld heeft; alleen voor wissels die telden (klok liep)
-  const WISSELLABEL_MS = 3 * 60 * 1000
+  // Zaal: 1 minuut wedstrijdtijd lang zien met wie de invaller gewisseld heeft; alleen voor wissels die telden (klok liep)
+  const WISSELLABEL_MS = 60 * 1000
   const wisselLabel = (id: string) => {
     if (!isZaal(spelvorm)) return null
     const w = [...wisselingen].reverse().find(x => x.inSpeler === id)
