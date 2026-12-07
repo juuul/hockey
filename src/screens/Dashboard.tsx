@@ -86,9 +86,12 @@ export default function Dashboard({ naarInstellingen }: { naarInstellingen: () =
     return () => clearInterval(id)
   }, [spelvorm, labelTot])
   const wisselLabel = (id: string) => {
-    if (!isZaal(spelvorm) || !laatsteWissel || laatsteWissel.inSpeler !== id || labelNu >= labelTot) return null
-    const uit = spelers.find(x => x.id === laatsteWissel.uitSpeler)
-    return uit ? { naam: uit.naam, rest: (labelTot - labelNu) / WISSELLABEL_MS } : null
+    if (!isZaal(spelvorm)) return null
+    const w = [...wisselingen].reverse().find(x => x.inSpeler === id)
+    const tot = w ? new Date(w.tijdstip).getTime() + WISSELLABEL_MS : 0
+    if (!w || labelNu >= tot) return null
+    const uit = spelers.find(x => x.id === w.uitSpeler)
+    return uit ? { naam: uit.naam, rest: (tot - labelNu) / WISSELLABEL_MS } : null
   }
   const wisselTegel = (sub: typeof substitutes[number]) => (
     <button key={sub.id} type="button"
