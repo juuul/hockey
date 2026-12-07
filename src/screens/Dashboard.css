@@ -525,15 +525,16 @@
 .wissel-label {
   position: absolute;
   left: 50%;
-  bottom: -11px;
+  bottom: -14px;
   transform: translateX(-50%);
   overflow: hidden;
   white-space: nowrap;
-  padding: 2px 8px;
-  border-radius: 10px;
+  padding: 3px 10px;
+  border-radius: 12px;
   background: #1e3a8a;
   color: #fff;
-  font-size: 12px;
+  font-size: 18px;
+  line-height: 1.2;
   font-weight: 700;
   pointer-events: none;
 }

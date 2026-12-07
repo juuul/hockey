@@ -171,7 +171,7 @@ export default function Dashboard({ naarInstellingen }: { naarInstellingen: () =
             <div className="name">{player.naam}</div>
             <div className="count">{player.wisselCount}×</div>
             {(() => { const l = wisselLabel(player.id); return l && (
-              <span className="wissel-label">↔ voor {l.naam}<i style={{ width: `${l.rest * 100}%` }} /></span>
+              <span className="wissel-label">↔ {l.naam}<i style={{ width: `${l.rest * 100}%` }} /></span>
             ) })()}
           </>
         ) : (
