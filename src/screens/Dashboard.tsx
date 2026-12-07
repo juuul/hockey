@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { useHockey } from '../context/HockeyContext'
 import { useAccount } from '../context/AccountContext'
-import { OPSTELLINGEN, heeftKeeper, isZaal, Position, POSITIE_LABEL } from '../types'
+import { OPSTELLINGEN, heeftKeeper, Position, POSITIE_LABEL } from '../types'
 import { useTerug } from '../terug'
 import ResetModal from '../components/ResetModal'
 import Timer, { KlokRegel } from '../components/Timer'
@@ -74,10 +74,9 @@ export default function Dashboard({ naarInstellingen }: { naarInstellingen: () =
     return () => clearInterval(id)
   }, [timer.gestartOp])
   const klok = klokMs(timer)
-  // Zaal: 1 minuut wedstrijdtijd lang zien met wie de invaller gewisseld heeft; alleen voor wissels die telden (klok liep)
+  // 1 minuut wedstrijdtijd lang zien met wie de invaller gewisseld heeft; alleen voor wissels die telden (klok liep)
   const WISSELLABEL_MS = 60 * 1000
   const wisselLabel = (id: string) => {
-    if (!isZaal(spelvorm)) return null
     const w = [...wisselingen].reverse().find(x => x.inSpeler === id)
     if (!w || w.klok === undefined || klok < w.klok || klok - w.klok >= WISSELLABEL_MS) return null
     const uit = spelers.find(x => x.id === w.uitSpeler)
