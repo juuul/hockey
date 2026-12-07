@@ -74,24 +74,14 @@ export default function Dashboard({ naarInstellingen }: { naarInstellingen: () =
     return () => clearInterval(id)
   }, [timer.gestartOp])
   const klok = klokMs(timer)
-  // Zaal: 3 minuten lang zien met wie de invaller gewisseld heeft (echte tijd, ook bij stilstaande klok)
+  // Zaal: 3 minuten wedstrijdtijd lang zien met wie de invaller gewisseld heeft; alleen voor wissels die telden (klok liep)
   const WISSELLABEL_MS = 3 * 60 * 1000
-  const laatsteWissel = wisselingen[wisselingen.length - 1]
-  const labelTot = laatsteWissel ? new Date(laatsteWissel.tijdstip).getTime() + WISSELLABEL_MS : 0
-  const [labelNu, setLabelNu] = useState(() => Date.now())
-  useEffect(() => {
-    if (!isZaal(spelvorm) || labelTot <= Date.now()) return
-    setLabelNu(Date.now())
-    const id = setInterval(() => setLabelNu(Date.now()), 1000)
-    return () => clearInterval(id)
-  }, [spelvorm, labelTot])
   const wisselLabel = (id: string) => {
     if (!isZaal(spelvorm)) return null
     const w = [...wisselingen].reverse().find(x => x.inSpeler === id)
-    const tot = w ? new Date(w.tijdstip).getTime() + WISSELLABEL_MS : 0
-    if (!w || labelNu >= tot) return null
+    if (!w || w.klok === undefined || klok < w.klok || klok - w.klok >= WISSELLABEL_MS) return null
     const uit = spelers.find(x => x.id === w.uitSpeler)
-    return uit ? { naam: uit.naam, rest: (tot - labelNu) / WISSELLABEL_MS } : null
+    return uit ? { naam: uit.naam, rest: (WISSELLABEL_MS - (klok - w.klok)) / WISSELLABEL_MS } : null
   }
   const wisselTegel = (sub: typeof substitutes[number]) => (
     <button key={sub.id} type="button"

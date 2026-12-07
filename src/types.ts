@@ -17,6 +17,7 @@ export interface Wissel {
   inSpeler: string;
   uitSpeler: string;
   positie: Position;
+  klok?: number; // wedstrijdklok (ms) bij een wissel met lopende klok; zonder = telde niet
 }
 
 export const POSITIE_LABEL: Record<Position, string> = {

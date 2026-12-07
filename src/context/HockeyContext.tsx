@@ -371,6 +371,7 @@ export function HockeyProvider({ children, teamId = null, magBewerken = true, de
       inSpeler: inId,
       uitSpeler: uitId,
       positie: positie as any,
+      ...(telt ? { klok: klokMs(timer) } : {}),
     }
     setWisselingen([...wisselingen, newWissel])
   }

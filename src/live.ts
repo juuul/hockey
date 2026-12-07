@@ -34,7 +34,7 @@ export function maakStand(d: Stand): Stand {
   }
   return {
     spelers,
-    wisselingen: d.wisselingen.map(w => ({ id: w.id, tijdstip: w.tijdstip, inSpeler: w.inSpeler, uitSpeler: w.uitSpeler, positie: w.positie })),
+    wisselingen: d.wisselingen.map(w => ({ id: w.id, tijdstip: w.tijdstip, inSpeler: w.inSpeler, uitSpeler: w.uitSpeler, positie: w.positie, ...(w.klok !== undefined ? { klok: w.klok } : {}) })),
     score: { wij: d.score.wij, zij: d.score.zij },
     doelpunten: [...d.doelpunten],
     opstelling: d.opstelling,
