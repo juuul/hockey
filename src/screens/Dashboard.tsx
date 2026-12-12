@@ -313,7 +313,6 @@ export default function Dashboard({ naarInstellingen }: { naarInstellingen: () =
         {wisselsEronder.length > 0 && (
           <>
             <div className="substitutes-list wissels-eronder">{wisselsEronder.map(wisselTegel)}</div>
-            {groepBalk}
           </>
         )}
       </div>
