@@ -301,7 +301,7 @@ export default function Dashboard({ naarInstellingen }: { naarInstellingen: () =
               </svg>
             </button>}
           </div>
-          {groepBalk}
+          {wisselsEronder.length === 0 && groepBalk}
         </div>
       )}
 
@@ -313,6 +313,7 @@ export default function Dashboard({ naarInstellingen }: { naarInstellingen: () =
         {wisselsEronder.length > 0 && (
           <>
             <div className="substitutes-list wissels-eronder">{wisselsEronder.map(wisselTegel)}</div>
+            {groepBalk}
           </>
         )}
       </div>
