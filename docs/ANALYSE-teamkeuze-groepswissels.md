@@ -161,3 +161,6 @@ C niet doen.
 1. Limiet weg in `Dashboard.tsx`; "Volgende n" met kiesbare n.
 2. Parenlijst + ⇅ onder het veld, `Dashboard.css`; telefoonterug en sync blijven zoals nu.
 3. Tests `server/tests/groepswissel.ts` (5+ paren, ruilen, Undo), browsercheck, docs, regressie.
+
+### Keuze Juliaan (ronde 2)
+Limiet weg + optie A (parenlijst "Uit → In" met ruilknop) + paarkleur op de ringen op het veld.
