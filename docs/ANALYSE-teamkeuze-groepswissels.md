@@ -167,3 +167,4 @@ Limiet weg + optie A (parenlijst "Uit → In" met ruilknop) + paarkleur op de ri
 - Paren blijven vast: bij deselecteren verandert geen ander paar van nummer of kleur; alleen die plek komt vrij en de partner wacht op een nieuwe koppeling.
 - Een nieuwe keuze koppelt aan het laagste vrije nummer: eerst een paar met een open plek aan die kant (laagste nummer), anders een nieuw paar met het laagste ongebruikte nummer. Geldt ook voor ✕, ⇅ en "Volgende n"; "Wissel n ↔ n" pas als alle paren compleet zijn.
 Definitief: alleen tab A (Lijst) uit `mocks/hockey/groepswissel-keuze.html`, geen rij-kiezer (B). Na test ook live.
+Aanpassing: "Volgende n" (met − / +) en de lijst Uit → In zijn weg. Je tikt zelf de paren; kleur + nummer op de spelers blijven, daarna Wissel. Direct live.
