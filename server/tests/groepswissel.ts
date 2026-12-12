@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import { stempelInkomers, veldKleuren, wisselGroep, voorstelGroep } from '../../src/opstelling'
-import { compleetParen, haalPaarWeg, leegKeuze, nummerVan, ontbrekend, parenNrs, ruilInvallers, ruilPartner, tikSpeler, vrijePlek, vulParen } from '../../src/groepparen'
+import { stempelInkomers, veldKleuren, wisselGroep } from '../../src/opstelling'
+import { compleetParen, leegKeuze, nummerVan, ontbrekend, parenNrs, tikSpeler, vrijePlek } from '../../src/groepparen'
 import { OPSTELLINGEN } from '../../src/types'
 import type { Player, Wissel } from '../../src/types'
 
@@ -70,25 +70,7 @@ assert.deepEqual(['v0', 'v1', 'v2'].map(i => g3[i]), ['rood', 'rood', 'oranje'],
 const g6 = veldKleuren(veld({ v0: 3, v1: 3, v2: 2, v3: 1 }), 1)
 assert.deepEqual(['v0', 'v1', 'v2', 'v3'].map(i => g6[i]), ['rood', 'rood', 'oranje', 'groen'], '6-tal: 1 per kleur, groep blijft heel')
 
-// Voorstel: bank = minste wissels, veld = langst erin, liefst zelfde linie
-const rijen = OPSTELLINGEN['3-4-3']
-const w: Wissel[] = []
-const v1 = voorstelGroep(spelers, w, 3, rijen)!
-assert.deepEqual(v1.erin, ['b0', 'b1', 'b2'])
-assert.equal(v1.uit.length, 3)
-const lijn = (id: string) => rijen.findIndex(r => r.includes(get(spelers, id).positie))
-assert.ok(v1.uit.every(id => lijn(id) === lijn(v1.uit[0])), 'drie uit dezelfde linie (aanval heeft er 3)')
-// Wie net is ingevallen staat het kortst: komt niet in het voorstel
-const na = stempelInkomers(spelers, wisselGroep(spelers, paren, true).spelers, true)
-const wNa: Wissel[] = paren.map((p, i) => ({ id: String(i), tijdstip: new Date(), inSpeler: p.inId, uitSpeler: p.uitId, positie: 'LW', klok: 1000 }))
-const v2 = voorstelGroep(na, wNa, 2, rijen)!
-assert.ok(!v2.uit.some(id => ['b0', 'b1', 'b2'].includes(id)))
-assert.ok(!v2.erin.includes('b3'), 'b3 heeft 3 wissels, de uitgegane groep 2')
-// Bank met minste wissels staat vooraan; keeper nooit in voorstel
-assert.ok(!voorstelGroep(spelers, w, 3, rijen)!.uit.includes('k'))
-assert.equal(voorstelGroep(spelers.filter(s => s.id !== 'b3' && s.id !== 'b2' && s.id !== 'b1'), w, 2, rijen), null, 'te weinig bankspelers')
-assert.equal(voorstelGroep(spelers, w, 2, [])!.uit.length, 2, 'ook zonder linies')
-// Paren: vaste nummers, laagste vrije nummer, ruilen, weghalen, Volgende n
+// Paren: vaste nummers, laagste vrije nummer
 {
   let k = leegKeuze()
   k = tikSpeler(k, 'uit', 'v0'); k = tikSpeler(k, 'uit', 'v1'); k = tikSpeler(k, 'uit', 'v2')
@@ -106,35 +88,10 @@ assert.equal(voorstelGroep(spelers, w, 2, [])!.uit.length, 2, 'ook zonder linies
   assert.equal(vrijePlek(zonder1, 'uit'), 0)
   const terug = tikSpeler(zonder1, 'uit', 'v5')
   assert.equal(nummerVan(terug, 'v5'), 1)
-  // Beide kanten weg: nummer is vrij en wordt hergebruikt door een nieuw paar
-  const weg = haalPaarWeg(k, 1)
-  assert.deepEqual(parenNrs(weg), [0, 2])
-  assert.equal(nummerVan(weg, 'v2'), 3, 'paar 3 houdt nummer 3')
-  const nieuw = tikSpeler(tikSpeler(weg, 'uit', 'v7'), 'erin', 'b3')
-  assert.equal(nummerVan(nieuw, 'v7'), 2); assert.equal(nummerVan(nieuw, 'b3'), 2)
   // Nieuwe speler zonder open plek: nieuw paar met laagste ongebruikte nummer
   const vol = tikSpeler(tikSpeler(leegKeuze(), 'uit', 'v0'), 'erin', 'b0')
   assert.equal(nummerVan(tikSpeler(vol, 'uit', 'v1'), 'v1'), 2)
-  // Ruilen van invallers
   const compleet = tikSpeler(k, 'erin', 'b3')
   assert.deepEqual(compleetParen(compleet)!.map(p => p.uitId + p.inId), ['v0b2', 'v1b0', 'v2b3'])
-  const geruild = ruilInvallers(compleet, 0, 2)
-  assert.deepEqual(compleetParen(geruild)!.map(p => p.inId), ['b3', 'b0', 'b2'])
-  assert.equal(ruilPartner(compleet, 0), 1); assert.equal(ruilPartner(compleet, 2), null)
-  // Half paar: geen ruil vanaf een rij zonder invaller
-  assert.equal(ruilPartner(tikSpeler(leegKeuze(), 'uit', 'v0'), 0), null)
-  // Volgende n: eerst open plekken, dan laagste vrije nummers
-  const half = tikSpeler(weg, 'uit', 'v9') // vult het vrije nummer 2
-  assert.equal(nummerVan(half, 'v9'), 2)
-  const open = tikSpeler(tikSpeler(leegKeuze(), 'uit', 'v0'), 'uit', 'v1') // paren 1,2 zonder invaller
-  const gevuld = vulParen(open, 3, ['v3', 'v4', 'v5'], ['b0', 'b1', 'b2', 'b3'])
-  assert.deepEqual(gevuld.erin, ['b0', 'b1', 'b2'], 'open plekken eerst')
-  assert.deepEqual(gevuld.uit, ['v0', 'v1', 'v3'], 'daarna een nieuw paar op nummer 3')
-  assert.equal(compleetParen(gevuld)!.length, 3)
-  const gat = vulParen(haalPaarWeg(compleet, 0), 3, ['v4', 'v5'], ['b1'])
-  assert.equal(nummerVan(gat, 'v4'), 1, 'laagste vrije nummer eerst')
-  // Meer dan 3 paren, geen limiet
-  const veel = vulParen(leegKeuze(), 8, ['v0', 'v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7'], ['b0', 'b1', 'b2', 'b3', 'b4', 'b5', 'b6', 'b7'])
-  assert.equal(compleetParen(veel)!.length, 8)
 }
-console.log('GROEPSWISSEL_OK: één nummer, teller, stilstaande klok, keeper en ongeldige paren, groepsbewuste kleuren, voorstel.')
+console.log('GROEPSWISSEL_OK: één nummer, teller, stilstaande klok, keeper en ongeldige paren, groepsbewuste kleuren, vaste paren.')

@@ -151,23 +151,6 @@ export function wisselGroep(spelers: Player[], paren: WisselPaar[], telt: boolea
   return { spelers: nieuw, paren: geldig }
 }
 
-// Voorstel voor "Volgende n": bankspelers met de minste wissels (zoals de bank is gesorteerd) en veldspelers
-// die het langst in het veld staan (basis eerst, dan op invalvolgorde), liefst uit dezelfde linie als de
-// langst staande. rijen = de linies van de opstelling (voor naar achter). Null als er niet genoeg spelers zijn.
-export function voorstelGroep(spelers: Player[], wisselingen: Wissel[], n: number, rijen: Position[][] = []): { uit: string[]; erin: string[] } | null {
-  const bank = sorteerWissels(spelers.filter(s => !s.inVeld && s.meedoen && !s.isKeeper), wisselingen)
-  const veld = spelers.filter(s => s.inVeld && !s.isKeeper)
-  if (bank.length < n || veld.length < n) return null
-  const sindsInvallen = (id: string) => wisselingen.map(w => w.inSpeler).lastIndexOf(id)
-  const langst = [...veld].sort((a, b) => (a.inVolgorde ?? 0) - (b.inVolgorde ?? 0) || sindsInvallen(a.id) - sindsInvallen(b.id))
-  const linie = (s: Player) => rijen.findIndex(r => r.includes(s.positie))
-  const eerste = langst[0]
-  const zelfde = langst.slice(1).filter(s => linie(s) === linie(eerste))
-  const overig = langst.slice(1).filter(s => linie(s) !== linie(eerste))
-  const uit = [eerste, ...zelfde, ...overig].slice(0, n).map(s => s.id)
-  return { uit, erin: bank.slice(0, n).map(s => s.id) }
-}
-
 // Andere opstelling: wie op een bestaande positie staat blijft staan; spelers van weggevallen posities
 // schuiven willekeurig naar nieuwe plekken; te veel -> bank, te weinig -> aanvullen met minste wissels
 export function pasOpstellingAan(spelers: Player[], posities: Position[]): Player[] {

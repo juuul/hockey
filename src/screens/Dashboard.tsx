@@ -10,8 +10,8 @@ import { WedstrijdAfsluitenKnop } from '../components/DezeWedstrijd'
 import KiesDoelpuntWeg, { scorersVan } from '../components/KiesDoelpuntWeg'
 import { tel } from '../statistiek'
 import { lees, OPSLAG, schrijf } from '../opslag'
-import { sorteerWissels, veldKleuren, voorstelGroep } from '../opstelling'
-import { GroepKeuze, compleetParen, gekozenIds, haalPaarWeg, isLeeg, leegKeuze, nummerVan, ontbrekend, parenNrs, ruilInvallers, ruilPartner, tikSpeler, vulParen } from '../groepparen'
+import { sorteerWissels, veldKleuren } from '../opstelling'
+import { GroepKeuze, compleetParen, isLeeg, leegKeuze, nummerVan, ontbrekend, tikSpeler } from '../groepparen'
 import { klokMs, wisselbeurt } from '../speeltijd'
 import './Dashboard.css'
 
@@ -46,7 +46,6 @@ export default function Dashboard({ naarInstellingen }: { naarInstellingen: () =
   const [modus, setModus] = useState<'wissel' | 'verplaats' | 'groep'>('wissel')
   // Groepswissel: paar k = (uit[k], erin[k]); nummer en ringkleur blijven vast tot het paar weg is (src/groepparen.ts)
   const [groep, setGroep] = useState<GroepKeuze>(leegKeuze)
-  const [groepN, setGroepN] = useState(2)
   const groepLeeg = () => setGroep(leegKeuze())
   const groepGekozen = !isLeeg(groep)
   useTerug(groepGekozen, groepLeeg)
@@ -69,17 +68,6 @@ export default function Dashboard({ naarInstellingen }: { naarInstellingen: () =
     wisselGroep(groepParen)
     tel('wissel-groep')
     groepLeeg()
-  }
-  const maxGroep = Math.min(spelers.filter(s => s.inVeld && !s.isKeeper).length, spelers.filter(s => !s.inVeld && s.meedoen && !s.isKeeper).length)
-  const aantalN = Math.max(1, Math.min(groepN, maxGroep))
-  const volgendeGroep = () => {
-    const bezet = new Set(gekozenIds(groep))
-    const vrij = spelers.filter(s => !bezet.has(s.id))
-    const k = Math.min(vrij.filter(s => s.inVeld && !s.isKeeper).length, vrij.filter(s => !s.inVeld && s.meedoen && !s.isKeeper).length)
-    const v = k > 0 ? voorstelGroep(vrij, wisselingen, k, OPSTELLINGEN[opstelling]) : null
-    if (!v) return
-    setGroep(vulParen(groep, aantalN, v.uit, v.erin))
-    tel(`groep-voorstel-${aantalN}`)
   }
   type Selectie = { id: string; positie: Position; inVeld: boolean } | { leeg: Position }
   const [selectie, setSelectie] = useState<Selectie | null>(null)
@@ -235,33 +223,8 @@ export default function Dashboard({ naarInstellingen }: { naarInstellingen: () =
     : `Kies nog ${[ontb.veld ? `${ontb.veld} veld` : '', ontb.bank ? `${ontb.bank} bank` : ''].filter(Boolean).join(' + ')}`
   const groepBalk = magBewerken && modus === 'groep' && (
     <div className="groep-balk">
-      <button type="button" className="btn btn-secondary" disabled={aantalN <= 1} onClick={() => setGroepN(aantalN - 1)} aria-label="Eén paar minder">−</button>
-      <button type="button" className="btn btn-secondary groep-vul" disabled={maxGroep < 1} onClick={volgendeGroep}>Volgende {aantalN}</button>
-      <button type="button" className="btn btn-secondary" disabled={aantalN >= maxGroep} onClick={() => setGroepN(aantalN + 1)} aria-label="Eén paar meer">+</button>
       <button type="button" className="btn btn-secondary" disabled={!groepGekozen} onClick={groepLeeg} aria-label="Groepskeuze wissen">✕</button>
       <button type="button" className="btn btn-primary groep-wissel" disabled={!groepParen} onClick={voerGroepUit}>{gaTekst}</button>
-    </div>
-  )
-  // Lijst Uit → In: per paar een rij; ⇅ ruilt de invallers van twee rijen, ✕ haalt het paar weg
-  const naamVan = (id: string | null) => spelers.find(s => s.id === id)?.naam ?? '— kies'
-  const groepLijst = magBewerken && modus === 'groep' && groepGekozen && (
-    <div className="groep-lijst">
-      <h2>Uit → In</h2>
-      {parenNrs(groep).map(k => {
-        const u = groep.uit[k], e = groep.erin[k], buur = ruilPartner(groep, k)
-        return (
-          <div key={k} className="groep-rij">
-            <div className={`groep-par ${u && e ? '' : 'half'}`} data-streep={k > 4 || undefined} style={paarStijl(k)}>
-              <span className="groep-nr">{k + 1}</span>
-              <span className="groep-tekst"><span className={u ? '' : 'leeg'}>{naamVan(u)}</span> → <span className={e ? '' : 'leeg'}>{naamVan(e)}</span></span>
-            </div>
-            <button type="button" className="btn btn-secondary groep-knop" disabled={buur === null}
-              onClick={() => buur !== null && setGroep(ruilInvallers(groep, k, buur))}
-              aria-label={buur === null ? 'Geen volgend paar om mee te ruilen' : `Ruil invallers van paar ${k + 1} en ${buur + 1}`}>⇅</button>
-            <button type="button" className="btn btn-secondary groep-knop" onClick={() => setGroep(haalPaarWeg(groep, k))} aria-label={`Paar ${k + 1} weghalen`}>✕</button>
-          </div>
-        )
-      })}
     </div>
   )
 
@@ -345,7 +308,7 @@ export default function Dashboard({ naarInstellingen }: { naarInstellingen: () =
     </div>
 
     {/* Bewust onder de vouw: alleen bereikbaar door te scrollen, zodat je er niet per ongeluk op tikt */}
-    {(wisselsEronder.length > 0 || groepLijst) && (
+    {(wisselsEronder.length > 0) && (
       <div className="wissels-eronder-blok">
         {wisselsEronder.length > 0 && (
           <>
@@ -353,7 +316,6 @@ export default function Dashboard({ naarInstellingen }: { naarInstellingen: () =
             {groepBalk}
           </>
         )}
-        {groepLijst}
       </div>
     )}
 

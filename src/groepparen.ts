@@ -24,7 +24,6 @@ export function parenNrs(g: GroepKeuze): number[] {
 }
 
 export const isLeeg = (g: GroepKeuze) => parenNrs(g).length === 0
-export const gekozenIds = (g: GroepKeuze): string[] => [...g.uit, ...g.erin].filter((x): x is string => !!x)
 
 // Nummer (1-based) van een gekozen speler, 0 als niet gekozen
 export function nummerVan(g: GroepKeuze, id: string): number {
@@ -49,45 +48,6 @@ export function tikSpeler(g: GroepKeuze, kant: Kant, id: string): GroepKeuze {
   const i = g[kant].indexOf(id)
   if (i >= 0) return trim({ ...g, [kant]: zet(g[kant], i, null) })
   return { ...g, [kant]: zet(g[kant], vrijePlek(g, kant), id) }
-}
-
-// ✕: haal het hele paar weg; andere paren houden hun nummer
-export function haalPaarWeg(g: GroepKeuze, k: number): GroepKeuze {
-  return trim({ uit: zet(g.uit, k, null), erin: zet(g.erin, k, null) })
-}
-
-// ⇅: ruil de invallers van twee paren
-export function ruilInvallers(g: GroepKeuze, k: number, k2: number): GroepKeuze {
-  const erin = [...g.erin]
-  while (erin.length <= Math.max(k, k2)) erin.push(null)
-  ;[erin[k], erin[k2]] = [erin[k2], erin[k]]
-  return trim({ ...g, erin })
-}
-
-// ⇅ ruilt met het eerstvolgende paar met een invaller (null als dat er niet is of dit paar geen invaller heeft)
-export function ruilPartner(g: GroepKeuze, k: number): number | null {
-  if (!g.erin[k]) return null
-  return parenNrs(g).find(q => q > k && !!g.erin[q]) ?? null
-}
-
-// "Volgende n": vul eerst open plekken, daarna nieuwe paren op de laagste vrije nummers tot n paren.
-// De kandidaten staan op volgorde van voorkeur en bevatten niemand die al gekozen is.
-export function vulParen(g: GroepKeuze, n: number, uitKand: string[], erinKand: string[]): GroepKeuze {
-  const ups = [...uitKand], ens = [...erinKand]
-  let r = g
-  const open = (kant: Kant, kand: string[]) => {
-    const o = kant === 'uit' ? 'erin' : 'uit'
-    for (let k = 0; kand.length && k < Math.max(r.uit.length, r.erin.length); k++) {
-      if (!r[kant][k] && r[o][k]) r = { ...r, [kant]: zet(r[kant], k, kand.shift()!) }
-    }
-  }
-  open('uit', ups)
-  open('erin', ens)
-  while (parenNrs(r).length < n && ups.length && ens.length) {
-    const k = vrijePlek(r, 'uit')
-    r = { uit: zet(r.uit, k, ups.shift()!), erin: zet(r.erin, k, ens.shift()!) }
-  }
-  return trim(r)
 }
 
 // Alle paren compleet (en minstens één): dan zijn dit de paren om uit te voeren, in nummervolgorde

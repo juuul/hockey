@@ -540,7 +540,7 @@
 }
 .wissel-label i { position: absolute; left: 0; bottom: 0; height: 3px; background: #93c5fd; }
 
-/* Groep wisselen: elk paar een eigen ring + nummer (geen opvulkleur), balk met Volgende n en de lijst Uit → In */
+/* Groep wisselen: elk paar een eigen ring + nummer (geen opvulkleur), één compacte balk */
 .substitute-item { position: relative; }
 .player-slot.geselecteerd[data-nr] {
   outline: none;
@@ -575,24 +575,6 @@
 }
 .substitute-item.geselecteerd[data-nr]::after { top: -12px; background: var(--pcb); color: var(--ctb); }
 .wissel-modus-icoon[data-modus="groep"] { background: #bed6ff; color: #0c355f; border-color: #3b82f6; }
-.groep-balk { display: grid; grid-template-columns: 60px minmax(0, 1fr) 60px 60px; gap: 6px; margin-top: 8px; }
-.groep-balk .btn { min-height: 60px; padding: 0 4px; white-space: nowrap; font-size: var(--base-readable-size); }
-.groep-balk .groep-wissel { grid-column: 1 / 5; }
+.groep-balk { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 6px; margin-top: 6px; }
+.groep-balk .btn { min-height: 52px; padding: 0 4px; white-space: nowrap; font-size: var(--base-readable-size); }
 .wissels-eronder-blok .groep-balk { margin: 8px 6px 0; }
-.groep-lijst { display: grid; gap: 6px; margin: 8px 6px 0; }
-.groep-lijst h2 { margin: 2px 0 0; font-size: var(--base-readable-size); color: var(--tekst-2); }
-.groep-rij { display: grid; grid-template-columns: minmax(0, 1fr) 60px 60px; gap: 6px; }
-.groep-par {
-  display: flex; align-items: center; gap: 6px; min-height: 60px; padding: 0 6px;
-  border-radius: 12px; background: var(--vlak); color: var(--tekst);
-  border: 4px solid var(--pcb); font-weight: 700; min-width: 0; font-size: var(--base-readable-size);
-}
-.groep-par[data-streep] { border-style: dashed; }
-.groep-nr {
-  flex: none; min-width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
-  background: var(--pcb); color: var(--ctb); font-size: 22px; font-weight: 800;
-}
-.groep-tekst { overflow-wrap: anywhere; line-height: 1.15; }
-.groep-tekst .leeg { color: var(--tekst-zacht); font-weight: 600; }
-.groep-knop { min-height: 60px; padding: 0; font-size: 26px; }
-.groep-knop:disabled { opacity: .3; }
