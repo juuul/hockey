@@ -37,6 +37,11 @@ agent: general-purpose (Sonnet) — klein UI-ontwerp, Opus niet nodig
 uitvoer: sectie "Ronde 2" in `docs/ANALYSE-teamkeuze-groepswissels.md` + mockup `~/projects/juuul.github.io/mocks/hockey/groepswissel-paren.html`
   > Lees de huidige Groep-stand in `src/screens/Dashboard.tsx`, `Dashboard.css`, `src/opstelling.ts` (`wisselGroep`, `voorstelGroep`). Bedenk 2-3 manieren om bij een groepswissel zonder limiet direct te tonen wie met wie wisselt en paren te ruilen (bv. lijnen/pijlen op het veld, gelijk gekleurde/genummerde badges, een parenlijst "Uit → In" met tik-om-te-ruilen). Per optie: werking op 360×640, voor/nadelen, moeite. Advies. Maak één klikbare mockup met de opties naast elkaar (fictieve namen, CSS-variabelen licht/donker, min 22px tekst, 60px aanraakdoelen, `<meta name="robots" content="noindex">`, geen IP's/persoonsgegevens). Commit+push de mockup in juuul.github.io (branch main). Geen appcode wijzigen.
 
+### Taak 4b: uitgewerkte mockup van de keuze
+agent: general-purpose (Sonnet)
+uitvoer: `~/projects/juuul.github.io/mocks/hockey/groepswissel-keuze.html`
+  > Werk de keuze (limiet weg + parenlijst Uit → In met ruilknop + paarkleur op het veld) uit als realistische mockup van het hele Dashboard op 360×640, plus eventueel één extra goede variant als tweede tab.
+
 ### Taak 5: bouw gekozen optie (pas na "bouw")
 agent: general-purpose (Sonnet)
   > Bouw de gekozen optie uit "Ronde 2". Zelfde werkwijze als taak 3 (tests, browsercheck, regressie, docs, push naar test). Geen poort 8799/8800/8765 gebruiken, niets laten draaien.
