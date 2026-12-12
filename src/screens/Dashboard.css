@@ -592,3 +592,5 @@
   .klok-met-modus .wissel-modus-icoon { flex-basis: auto; width: auto; display: flex; align-items: center; gap: 8px; padding: 0 14px; }
   .wissel-modus-tekst { display: inline; font-size: var(--base-readable-size); font-weight: 700; white-space: nowrap; }
 }
+/* Groepskeuze: naam van de gekoppelde invaller onder de veldspeler, rand in de paarkleur */
+.wissel-label.groep-label { border: 3px solid var(--pc); }

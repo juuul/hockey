@@ -56,6 +56,12 @@ export default function Dashboard({ naarInstellingen }: { naarInstellingen: () =
     if (!magBewerken || !groep.uit.every(id => klopt(id, true)) || !groep.erin.every(id => klopt(id, false))) groepLeeg()
   }, [spelers, magBewerken, groep])
   const groepNr = (id: string) => nummerVan(groep, id)
+  // Naam van de gekoppelde invaller bij een veldspeler in een groepskeuze (zoals het wisselkaartje na de wissel)
+  const groepInvaller = (id: string) => {
+    const k = groep.uit.indexOf(id)
+    const inId = k >= 0 ? groep.erin[k] : null
+    return inId ? spelers.find(p => p.id === inId)?.naam ?? null : null
+  }
   const groepStijl = (nr: number) => nr > 0 ? paarStijl(nr - 1) : undefined
   const groepTik = (id?: string) => {
     const speler = spelers.find(s => s.id === id && s.meedoen && !s.isKeeper)
@@ -205,9 +211,12 @@ export default function Dashboard({ naarInstellingen }: { naarInstellingen: () =
           <>
             <div className="name">{player.naam}</div>
             <div className="count">{player.wisselCount}×</div>
-            {(() => { const l = wisselLabel(player.id); return l && (
-              <span className="wissel-label">↔ {l.naam}<i style={{ width: `${l.rest * 100}%` }} /></span>
-            ) })()}
+            {(() => {
+              const g = modus === 'groep' ? groepInvaller(player.id) : null
+              if (g) return <span className="wissel-label groep-label">↔ {g}</span>
+              const l = wisselLabel(player.id); return l && (
+                <span className="wissel-label">↔ {l.naam}<i style={{ width: `${l.rest * 100}%` }} /></span>
+              ) })()}
           </>
         ) : (
           <div className="name">+</div>
