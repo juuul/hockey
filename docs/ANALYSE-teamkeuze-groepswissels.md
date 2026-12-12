@@ -105,3 +105,6 @@ Begin met **B1**, voeg daarna **B2** toe als knop die de keuze alvast invult. B3
 3. `src/screens/Dashboard.tsx` + `Dashboard.css`: stand Groep, genummerde selectie, balk "Wissel n ↔ n". Telefoonterug annuleert, sync maakt selectie ongeldig.
 4. Tests: `server/tests/wisselkleuren.ts` uitbreiden, nieuw `server/tests/groepswissel.ts` (teller, één nummer, kleuren, stilstaande klok, keeper, ongeldig paar, Undo), UI-check zoals `wissel-direct.cjs`, regressie.
 5. Docs: `CLAUDE.md` en `docs/functionaliteit.md`.
+
+### Keuze Juliaan (wens B)
+B1 + B2: zelf 2-3 spelers kiezen en in één tik wisselen, plus knop "Volgende 2/3" die de keuze alvast invult.
