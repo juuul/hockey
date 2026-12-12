@@ -43,6 +43,11 @@ Juliaan kiest per wens één oplossing. Daarna volgt pas de bouw.
 ### Advies wens A
 Kies **A1**: klein en veilig. A2 kan later.
 
+### Keuze Juliaan (wens A)
+A1, maar breder: de keuze in Programma toont **al je teams uit Mijn teams** (de lijst waar je lid van bent), niet alleen het zaal-/veldteam.
+Zo wissel je ook naar het team van een ander kind. Staat er geen zaalteam in je lijst, dan kun je daar niet heen.
+Bouwtaak 1 wordt dus: de teamlijst uit `AccountContext` tonen (met veld/zaal en Actief), geen `zusterTeam()` nodig. Eén team in de lijst = geen keuze tonen.
+
 ### Bouwtaken A1
 1. `zusterTeam(teams, actief)` in `src/teamkeuze.ts` (regel als `zaalspelers.js`; `naam` toevoegen aan expand-type in `src/server.ts`).
 2. Schakelaar bovenaan `src/screens/Programma.tsx` + `Programma.css`, met `aria-pressed`.
