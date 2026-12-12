@@ -14,6 +14,7 @@ Gebruik: python3 server/tests/regressie.py [--zonder-browser] [--vastleggen]
 """
 import argparse
 import json
+import socket
 import os
 import shutil
 import sqlite3
@@ -220,6 +221,10 @@ def browser(tmp):
     if sum(len(t['teksten']) for t in teksten) < 3:
         raise RuntimeError('Minder dan 3 toekomstige regressieafspraken over: zet nieuwe eigen afspraken op latere wedstrijden en draai --vastleggen')
     teksten = [t for t in teksten if t['teksten']]
+    # Vaste poort (staat in de --origins van de testserver): een vreemd proces erop geeft anders pas na 30 s een vage '.welkom'-time-out.
+    with socket.socket() as sock:
+        if sock.connect_ex(('127.0.0.1', PREVIEW_POORT)) == 0:
+            raise RuntimeError(f'Poort {PREVIEW_POORT} is al in gebruik door een ander proces (zie `ss -ltnp | grep {PREVIEW_POORT}`); stop dat eerst')
     s = Testserver()
     dist = Path(tmp) / 'dist'
     env = {**os.environ, 'VITE_SERVER': f"http://localhost:{urllib.parse.urlparse(s.a['server']).port}"}
