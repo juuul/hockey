@@ -27,3 +27,16 @@ agent: general-purpose (Sonnet)
   > Bouw de gekozen oplossing voor wens B uit `docs/ANALYSE-teamkeuze-groepswissels.md`. Logica in `src/opstelling.ts` met unit-tests (esbuild-script zoals in `CLAUDE.md`). Tellers, kleuren, wisselkaartje, Undo en live-sync moeten blijven kloppen. Zelfde controle, docs-update en push naar `test` als taak 2.
 
 Taak 2 en 3 na elkaar (zelfde branch), niet tegelijk.
+
+## Ronde 2 — groepswissel zonder limiet, paren zichtbaar
+
+Wens: geen maximum (nu 2-3) bij Groep, en meteen zien wie met wie wisselt, met de mogelijkheid paren aan te passen vóór uitvoeren.
+
+### Taak 4: ontwerp + mockup (stap 1, nu)
+agent: general-purpose (Sonnet) — klein UI-ontwerp, Opus niet nodig
+uitvoer: sectie "Ronde 2" in `docs/ANALYSE-teamkeuze-groepswissels.md` + mockup `~/projects/juuul.github.io/mocks/hockey/groepswissel-paren.html`
+  > Lees de huidige Groep-stand in `src/screens/Dashboard.tsx`, `Dashboard.css`, `src/opstelling.ts` (`wisselGroep`, `voorstelGroep`). Bedenk 2-3 manieren om bij een groepswissel zonder limiet direct te tonen wie met wie wisselt en paren te ruilen (bv. lijnen/pijlen op het veld, gelijk gekleurde/genummerde badges, een parenlijst "Uit → In" met tik-om-te-ruilen). Per optie: werking op 360×640, voor/nadelen, moeite. Advies. Maak één klikbare mockup met de opties naast elkaar (fictieve namen, CSS-variabelen licht/donker, min 22px tekst, 60px aanraakdoelen, `<meta name="robots" content="noindex">`, geen IP's/persoonsgegevens). Commit+push de mockup in juuul.github.io (branch main). Geen appcode wijzigen.
+
+### Taak 5: bouw gekozen optie (pas na "bouw")
+agent: general-purpose (Sonnet)
+  > Bouw de gekozen optie uit "Ronde 2". Zelfde werkwijze als taak 3 (tests, browsercheck, regressie, docs, push naar test). Geen poort 8799/8800/8765 gebruiken, niets laten draaien.
