@@ -586,3 +586,9 @@
 .klok-met-modus .klok-bediening button { width: 38px; }
 .klok-met-modus .klok-bediening .klok-undo { margin-left: 4px; }
 .klok-met-modus .klok-regel-tekst strong { font-size: max(22px, calc(var(--base-readable-size) - 2px)); }
+/* Uitleg bij de wisselstand alleen als er ruimte is (tablet) */
+.wissel-modus-tekst { display: none; }
+@media (min-width: 600px) {
+  .klok-met-modus .wissel-modus-icoon { flex-basis: auto; width: auto; display: flex; align-items: center; gap: 8px; padding: 0 14px; }
+  .wissel-modus-tekst { display: inline; font-size: var(--base-readable-size); font-weight: 700; white-space: nowrap; }
+}

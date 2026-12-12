@@ -275,6 +275,7 @@ export default function Dashboard({ naarInstellingen }: { naarInstellingen: () =
                 ? <path d="M3 6h8M3 12h8M3 18h8M14 8l3-3 3 3M17 5v7M14 16l3 3 3-3M17 19v-7" />
                 : <path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3" />}
           </svg>
+            <span className="wissel-modus-tekst">{modus === 'wissel' ? 'Eén wissel' : modus === 'groep' ? 'Groepswissel' : 'Verplaatsen'}</span>
           </button>}
         </div>
       )}
