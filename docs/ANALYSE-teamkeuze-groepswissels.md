@@ -108,3 +108,56 @@ Begin met **B1**, voeg daarna **B2** toe als knop die de keuze alvast invult. B3
 
 ### Keuze Juliaan (wens B)
 B1 + B2: zelf 2-3 spelers kiezen en in één tik wisselen, plus knop "Volgende 2/3" die de keuze alvast invult.
+
+---
+
+## Ronde 2: groepswissel zonder limiet, paren zichtbaar
+
+Wens: geen maximum bij Groep (nu 3) en meteen zien wie met wie wisselt. Paren aanpassen kan dan vóór uitvoeren.
+Mockup: https://juliaan.eu/mocks/hockey/groepswissel-paren.html
+
+### Hoe het nu werkt
+- Stand Groep: tik veldspelers en bankspelers. Elke gekozen speler krijgt een genummerde ring.
+- Nummer = paar, in volgorde van tikken. Veldspeler 1 wisselt met bankspeler 1.
+- Maximum is `MAX_GROEP = 3` in `Dashboard.tsx`. Een vierde tik vervangt de laatste.
+- "Volgende 2/3" vult een voorstel in (`voorstelGroep`).
+- Paren aanpassen kan nu alleen door spelers weg te tikken en opnieuw te kiezen.
+- `wisselGroep` kan al elk aantal paren aan. De limiet zit alleen in de knoppen.
+
+### Eerst: de limiet weg (geldt voor alle opties)
+- `MAX_GROEP` weg. "Volgende" wordt "Volgende 2/3/4" of een teller (+/−).
+- Tik op een gekozen speler haalt hem weg (nu vervangt een vierde de laatste).
+- Moeite: **klein**.
+
+### Optie A: parenlijst "Uit → In" onder het veld
+- Per paar één rij van 60px: "② Nina → Sophie". Knop ⇅ ruilt de invallers van twee rijen.
+- Op 360×640: veld blijft zichtbaar, lijst eronder. Bij 6+ paren scrollen.
+- Voordelen: exact te lezen, ruilen met één tik, geen gokwerk met kleuren.
+- Nadelen: kost schermhoogte; je kijkt heen en weer tussen veld en lijst.
+- Moeite: **middel**.
+
+### Optie B: eigen kleur en nummer per paar
+- Zelfde ringen als nu, maar elk paar krijgt ook een eigen kleur. Daaronder chips "Nina ↔ Sophie".
+- Ruilen: tik een gekozen banktegel (geel), dan een tweede.
+- Op 360×640: past, geen extra hoogte behalve de chips.
+- Voordelen: dichtst bij de huidige app, weinig werk.
+- Nadelen: veel paren = veel kleuren, lastig te onderscheiden; ruilen is niet te raden.
+- Moeite: **klein tot middel**.
+
+### Optie C: lijnen tussen veld en bank
+- Lijnen verbinden veldspeler en bankspeler op een compact bord (veld links, bank rechts).
+- Ruilen: tik twee gekozen banktegels.
+- Op 360×640: werkt tot ongeveer 4 paren; daarna warboel van lijnen.
+- Voordelen: in één oogopslag duidelijk.
+- Nadelen: zonder limiet onleesbaar; eigen bord naast het echte veld; meeste werk.
+- Moeite: **groot**.
+
+### Advies
+Kies **A** (parenlijst). Dit is de enige optie die bij veel paren leesbaar blijft.
+Voeg uit B alleen de paarkleur toe aan de ringen op het veld; dat is goedkoop en helpt.
+C niet doen.
+
+### Bouwtaken (na keuze)
+1. Limiet weg in `Dashboard.tsx`; "Volgende n" met kiesbare n.
+2. Parenlijst + ⇅ onder het veld, `Dashboard.css`; telefoonterug en sync blijven zoals nu.
+3. Tests `server/tests/groepswissel.ts` (5+ paren, ruilen, Undo), browsercheck, docs, regressie.
