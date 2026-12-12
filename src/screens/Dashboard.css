@@ -539,3 +539,29 @@
   pointer-events: none;
 }
 .wissel-label i { position: absolute; left: 0; bottom: 0; height: 3px; background: #93c5fd; }
+
+/* Groep wisselen: genummerde ring per gekozen speler (nummer = paar) en balk met voorstel en uitvoeren */
+.substitute-item { position: relative; }
+.player-slot.geselecteerd[data-nr]::after,
+.substitute-item.geselecteerd[data-nr]::after { content: attr(data-nr); font-size: 16px; }
+.substitute-item.geselecteerd[data-nr]::after {
+  content: attr(data-nr);
+  position: absolute;
+  top: -7px;
+  right: -4px;
+  width: 25px;
+  height: 25px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 2px solid #27456c;
+  background: #bed6ff;
+  color: #0c355f;
+  font-weight: 800;
+  pointer-events: none;
+}
+.wissel-modus-icoon[data-modus="groep"] { background: #bed6ff; color: #0c355f; border-color: #3b82f6; }
+.groep-balk { display: flex; gap: 6px; margin-top: 6px; }
+.groep-balk .btn { min-height: 52px; padding: 4px 6px; white-space: nowrap; }
+.groep-balk .groep-wis { flex: 0 0 64px; }
+.wissels-eronder-blok .groep-balk { margin: 6px 6px 0; }

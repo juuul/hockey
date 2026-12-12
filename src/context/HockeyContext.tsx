@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useRef } from 'react'
 import { indeling, klokMs, klokTerug, logBij, SpeeltijdMoment, speeltijden } from '../speeltijd'
 import { Club, GespeeldeWedstrijd, ProgrammaItem, isOpstelling, leesOpstelling, OpstellingNaam, OPSTELLINGEN_PER_SPELVORM, Player, Position, Shootout, Spelvorm, spelvormVan, veldPosities, heeftKeeper, isZaal, Wissel, WedstrijdInfo } from '../types'
-import { nieuweOpstelling as lootOpstelling, resetTellers, stempelInkomers, haalUitVeld, zetMeedoen as zetMeedoenIn, plaatsIn as plaatsInOpstelling, pasOpstellingAan, pasSpelvormAan, naamBezet, verplaatsSpelers } from '../opstelling'
+import { nieuweOpstelling as lootOpstelling, resetTellers, stempelInkomers, haalUitVeld, zetMeedoen as zetMeedoenIn, plaatsIn as plaatsInOpstelling, pasOpstellingAan, pasSpelvormAan, naamBezet, verplaatsSpelers, wisselGroep, WisselPaar } from '../opstelling'
 import { vandaag, vindClub, volgendeProgrammaWedstrijd } from '../historie'
 import { lees, OPSLAG, schrijf, teamOpslag } from '../opslag'
 import { Alles, GEEN_VERWIJDERD, Lokaal, naarRecords, nieuweIds, pbId, perSoort, Soort, spelersToepassen, Verwijderd, voorkeurenUit } from '../sync'
@@ -40,6 +40,7 @@ interface HockeyContextType {
   zetMeedoen: (id: string, meedoen: boolean) => void
   plaatsIn: (id: string, positie: Position) => void
   wissel: (uitId: string, inId: string, positie: string) => void
+  wisselGroep: (paren: WisselPaar[]) => void
   resetWissels: () => void
   resetWedstrijd: () => void
   nieuweOpstelling: () => void
@@ -374,6 +375,25 @@ export function HockeyProvider({ children, teamId = null, magBewerken = true, de
       ...(telt ? { klok: klokMs(timer) } : {}),
     }
     setWisselingen([...wisselingen, newWissel])
+  }
+
+  // Groepswissel: één Undo, één invalvolgnummer, per paar een regel in wisselingen met dezelfde klok.
+  const wisselGroepUit = (paren: WisselPaar[]) => {
+    const telt = timer.gestartOp !== null
+    const uitkomst = wisselGroep(spelers, paren, telt)
+    if (uitkomst.paren.length === 0) return
+    remember()
+    setSpelers(uitkomst.spelers, telt)
+    const nu = Date.now()
+    const klok = telt ? klokMs(timer) : undefined
+    setWisselingen([...wisselingen, ...uitkomst.paren.map((p, i): Wissel => ({
+      id: `${nu}-${i}`,
+      tijdstip: new Date(nu),
+      inSpeler: p.inId,
+      uitSpeler: p.uitId,
+      positie: spelers.find(s => s.id === p.uitId)!.positie,
+      ...(klok !== undefined ? { klok } : {}),
+    }))])
   }
 
   const verplaats = (idA: string, idB: string) => {
@@ -717,7 +737,7 @@ export function HockeyProvider({ children, teamId = null, magBewerken = true, de
   }
 
   return (
-    <HockeyContext.Provider value={{ doelpuntenBijhouden, speeltijdBijhouden, spelers, wisselingen, vastePosities, addSpeler, deleteSpeler, wisVoorbeeldSpelers, zetMeedoen, plaatsIn, wissel, resetWissels, resetWedstrijd, nieuweOpstelling, verplaats, undo, canUndo: history.length > 0 && !(spelvormVan(history[history.length - 1].opstelling) !== spelvorm && (timer.gestartOp !== null || timer.opgebouwd > 0)), setVastePositie, score, scoor, haalDoelpuntWeg, resetScore, resetTeamRegistratie, doelpunten, shootouts, neemShootout, haalShootoutWeg, spelvorm, opstelling, kiesOpstelling, timer, startTimer, pauzeTimer, stopTimer, zetKlok, allesResetten, clubs, clubToevoegen, hernoemClub, verwijderClub, wedstrijd, zetWedstrijd, wedstrijden, wedstrijdAfsluiten, speeltijdLog, afgesloten, weerOpenen, nieuweWedstrijd, begonnen, afgelopen, wedstrijdBeeindigen, verderSpelen, wijzigWedstrijd, verwijderWedstrijd, programma, bewaarProgramma, verwijderProgramma, teamId, magBewerken: magBewerken && !wedstrijd.afgesloten, magBeheren: magBewerken, demo, sync: teamId ? sync : null, live: teamId ? live : null, nuSynchroniseren, overnemenVraag, overnemen }}>
+    <HockeyContext.Provider value={{ doelpuntenBijhouden, speeltijdBijhouden, spelers, wisselingen, vastePosities, addSpeler, deleteSpeler, wisVoorbeeldSpelers, zetMeedoen, plaatsIn, wissel, wisselGroep: wisselGroepUit, resetWissels, resetWedstrijd, nieuweOpstelling, verplaats, undo, canUndo: history.length > 0 && !(spelvormVan(history[history.length - 1].opstelling) !== spelvorm && (timer.gestartOp !== null || timer.opgebouwd > 0)), setVastePositie, score, scoor, haalDoelpuntWeg, resetScore, resetTeamRegistratie, doelpunten, shootouts, neemShootout, haalShootoutWeg, spelvorm, opstelling, kiesOpstelling, timer, startTimer, pauzeTimer, stopTimer, zetKlok, allesResetten, clubs, clubToevoegen, hernoemClub, verwijderClub, wedstrijd, zetWedstrijd, wedstrijden, wedstrijdAfsluiten, speeltijdLog, afgesloten, weerOpenen, nieuweWedstrijd, begonnen, afgelopen, wedstrijdBeeindigen, verderSpelen, wijzigWedstrijd, verwijderWedstrijd, programma, bewaarProgramma, verwijderProgramma, teamId, magBewerken: magBewerken && !wedstrijd.afgesloten, magBeheren: magBewerken, demo, sync: teamId ? sync : null, live: teamId ? live : null, nuSynchroniseren, overnemenVraag, overnemen }}>
       {children}
     </HockeyContext.Provider>
   )

@@ -105,15 +105,67 @@ export function verplaatsSpelers(spelers: Player[], idA: string, idB: string): P
 
 export type VeldKleur = 'groen' | 'oranje' | 'rood'
 
-// Op volgorde van invallen: laatste invallers rood, die daarvoor oranje, de rest (ook de basis) groen
+// Op volgorde van invallen: de nieuwste groep invallers rood, de groep daarvoor oranje, de rest (ook de basis) groen.
+// Spelers met hetzelfde invalnummer (groepswissel) vormen een groep en worden nooit gesplitst:
+// een kleur krijgt hele groepen tot minstens perKleur spelers.
 export function veldKleuren(veldspelers: Player[], perKleur = 2): Record<string, VeldKleur> {
-  const invallers = veldspelers
-    .filter(s => (s.inVolgorde ?? 0) > 0)
-    .sort((a, b) => (b.inVolgorde ?? 0) - (a.inVolgorde ?? 0))
-  return Object.fromEntries(veldspelers.map(s => {
-    const plek = invallers.indexOf(s)
-    return [s.id, plek === -1 || plek >= 2 * perKleur ? 'groen' : plek < perKleur ? 'rood' : 'oranje']
-  }))
+  const nummers = [...new Set(veldspelers.map(s => s.inVolgorde ?? 0).filter(n => n > 0))].sort((a, b) => b - a)
+  const kleurVan = new Map<number, VeldKleur>()
+  let kleur: VeldKleur = 'rood'
+  let aantal = 0
+  for (const nr of nummers) {
+    kleurVan.set(nr, kleur)
+    aantal += veldspelers.filter(s => (s.inVolgorde ?? 0) === nr).length
+    if (aantal >= perKleur) {
+      if (kleur === 'oranje') break
+      kleur = 'oranje'
+      aantal = 0
+    }
+  }
+  return Object.fromEntries(veldspelers.map(s => [s.id, kleurVan.get(s.inVolgorde ?? 0) ?? 'groen']))
+}
+
+export interface WisselPaar { uitId: string; inId: string }
+
+// Meerdere wissels in één keer: elk geldig paar (veldspeler uit, bankspeler erin op diens plek).
+// Keeper doet niet mee, een speler komt maar in één paar voor, ongeldige paren worden overgeslagen.
+// Eén teller-update per uitgaande speler; de aanroeper stempelt alle inkomers met één invalnummer.
+export function wisselGroep(spelers: Player[], paren: WisselPaar[], telt: boolean): { spelers: Player[]; paren: WisselPaar[] } {
+  const gebruikt = new Set<string>()
+  const geldig: WisselPaar[] = []
+  for (const p of paren) {
+    const uit = spelers.find(s => s.id === p.uitId)
+    const erin = spelers.find(s => s.id === p.inId)
+    if (!uit?.inVeld || uit.isKeeper || !erin?.meedoen || erin.inVeld || erin.isKeeper) continue
+    if (gebruikt.has(uit.id) || gebruikt.has(erin.id)) continue
+    gebruikt.add(uit.id); gebruikt.add(erin.id)
+    geldig.push(p)
+  }
+  const nieuw = spelers.map(s => {
+    const uit = geldig.find(p => p.uitId === s.id)
+    if (uit) return { ...s, inVeld: false, wisselCount: s.wisselCount + (telt ? 1 : 0) }
+    const erin = geldig.find(p => p.inId === s.id)
+    if (erin) return { ...s, inVeld: true, positie: spelers.find(x => x.id === erin.uitId)!.positie }
+    return s
+  })
+  return { spelers: nieuw, paren: geldig }
+}
+
+// Voorstel voor "Volgende n": bankspelers met de minste wissels (zoals de bank is gesorteerd) en veldspelers
+// die het langst in het veld staan (basis eerst, dan op invalvolgorde), liefst uit dezelfde linie als de
+// langst staande. rijen = de linies van de opstelling (voor naar achter). Null als er niet genoeg spelers zijn.
+export function voorstelGroep(spelers: Player[], wisselingen: Wissel[], n: number, rijen: Position[][] = []): { uit: string[]; erin: string[] } | null {
+  const bank = sorteerWissels(spelers.filter(s => !s.inVeld && s.meedoen && !s.isKeeper), wisselingen)
+  const veld = spelers.filter(s => s.inVeld && !s.isKeeper)
+  if (bank.length < n || veld.length < n) return null
+  const sindsInvallen = (id: string) => wisselingen.map(w => w.inSpeler).lastIndexOf(id)
+  const langst = [...veld].sort((a, b) => (a.inVolgorde ?? 0) - (b.inVolgorde ?? 0) || sindsInvallen(a.id) - sindsInvallen(b.id))
+  const linie = (s: Player) => rijen.findIndex(r => r.includes(s.positie))
+  const eerste = langst[0]
+  const zelfde = langst.slice(1).filter(s => linie(s) === linie(eerste))
+  const overig = langst.slice(1).filter(s => linie(s) !== linie(eerste))
+  const uit = [eerste, ...zelfde, ...overig].slice(0, n).map(s => s.id)
+  return { uit, erin: bank.slice(0, n).map(s => s.id) }
 }
 
 // Andere opstelling: wie op een bestaande positie staat blijft staan; spelers van weggevallen posities

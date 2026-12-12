@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { stempelInkomers, veldKleuren, resetTellers, verplaatsSpelers, pasSpelvormAan } from '../../src/opstelling'
+import { stempelInkomers, veldKleuren, resetTellers, verplaatsSpelers, pasSpelvormAan, wisselGroep } from '../../src/opstelling'
 import { maakStand, spelersStand, spelersMetStand } from '../../src/live'
 import type { Player } from '../../src/types'
 
@@ -50,4 +50,11 @@ const keeperNaarVeld = stempelInkomers([ploeg[0]], [{ ...ploeg[0], isKeeper: fal
 assert.equal(keeperNaarVeld[0].inVolgorde, 0)
 // Kleuren van spelers die al op het veld stonden veranderen niet door de normalisatie.
 assert.equal(stempelInkomers(welGeteld, welGeteld.map(s => s.id === '4' ? { ...s, inVeld: true } : s), false).find(s => s.id === '6')!.inVolgorde, 51)
+// Groepswissel: drie invallers met één nummer blijven samen rood (nooit gesplitst), de groep daarvoor oranje.
+const groepVeld: Player[] = Array.from({ length: 10 }, (_, i) => ({ id: `g${i}`, naam: `G ${i}`, positie: 'LW', inVeld: true, meedoen: true, isKeeper: false, wisselCount: 0, inVolgorde: i === 0 ? 3 : i < 4 ? 4 : 0 }))
+const gk = veldKleuren(groepVeld)
+assert.deepEqual(['g1', 'g2', 'g3', 'g0'].map(id => gk[id]), ['rood', 'rood', 'rood', 'oranje'])
+const bankTwee: Player[] = [...spelers.slice(0, 5), { ...spelers[6] }]
+const twee = stempelInkomers(bankTwee, wisselGroep(bankTwee, [{ uitId: '0', inId: '6' }], true).spelers, true)
+assert.equal(twee.find(s => s.id === '6')!.inVolgorde, 51)
 console.log('WISSELKLEUREN_OK: invalvolgorde, live-opslag, compatibiliteit zonder klokkeuze, reset/verplaatsen, categorie vergroten, oude bankkleur en keeper naar veld zonder nieuwe kleuren.')
