@@ -11,8 +11,19 @@ import KiesDoelpuntWeg, { scorersVan } from '../components/KiesDoelpuntWeg'
 import { tel } from '../statistiek'
 import { lees, OPSLAG, schrijf } from '../opslag'
 import { sorteerWissels, veldKleuren, voorstelGroep } from '../opstelling'
+import { GroepKeuze, compleetParen, gekozenIds, haalPaarWeg, isLeeg, leegKeuze, nummerVan, ontbrekend, parenNrs, ruilInvallers, ruilPartner, tikSpeler, vulParen } from '../groepparen'
 import { klokMs, wisselbeurt } from '../speeltijd'
 import './Dashboard.css'
+
+// Eigen ringkleur per paar (geen groen/oranje/rood, die zijn voor de invalvolgorde); vanaf paar 6 dezelfde kleuren met streeplijn
+const PAARKLEUREN = [
+  { pc: '#3b82f6', ct: '#fff' }, { pc: '#a855f7', ct: '#fff' }, { pc: '#ec4899', ct: '#fff' },
+  { pc: '#22d3ee', ct: '#083344' }, { pc: '#ffffff', ct: '#111', pcb: 'var(--tekst)', ctb: 'var(--vlak)' },
+]
+const paarStijl = (k: number): React.CSSProperties => {
+  const c = PAARKLEUREN[k % PAARKLEUREN.length]
+  return { '--pc': c.pc, '--ct': c.ct, '--pcb': c.pcb ?? c.pc, '--ctb': c.ctb ?? c.ct } as React.CSSProperties
+}
 
 export default function Dashboard({ naarInstellingen }: { naarInstellingen: () => void }) {
   const { gebruiker } = useAccount()
@@ -33,40 +44,42 @@ export default function Dashboard({ naarInstellingen }: { naarInstellingen: () =
     return () => vak?.removeEventListener('scroll', scroll)
   }, [tip])
   const [modus, setModus] = useState<'wissel' | 'verplaats' | 'groep'>('wissel')
-  // Groepswissel: 2-3 veldspelers (uit) en evenveel bankspelers (erin); nummer = paar, in volgorde van tikken
-  const MAX_GROEP = 3
-  const [groep, setGroep] = useState<{ uit: string[]; erin: string[] }>({ uit: [], erin: [] })
-  const groepLeeg = () => setGroep({ uit: [], erin: [] })
-  const groepGekozen = groep.uit.length + groep.erin.length > 0
+  // Groepswissel: paar k = (uit[k], erin[k]); nummer en ringkleur blijven vast tot het paar weg is (src/groepparen.ts)
+  const [groep, setGroep] = useState<GroepKeuze>(leegKeuze)
+  const [groepN, setGroepN] = useState(2)
+  const groepLeeg = () => setGroep(leegKeuze())
+  const groepGekozen = !isLeeg(groep)
   useTerug(groepGekozen, groepLeeg)
   // Een sync of andere beheerder maakt de groepskeuze ongeldig zodra een gekozen speler niet meer klopt.
   useEffect(() => {
     if (!groepGekozen) return
-    const klopt = (id: string, inVeld: boolean) => spelers.some(s => s.id === id && s.meedoen && !s.isKeeper && s.inVeld === inVeld)
+    const klopt = (id: string | null, inVeld: boolean) => !id || spelers.some(s => s.id === id && s.meedoen && !s.isKeeper && s.inVeld === inVeld)
     if (!magBewerken || !groep.uit.every(id => klopt(id, true)) || !groep.erin.every(id => klopt(id, false))) groepLeeg()
   }, [spelers, magBewerken, groep])
-  const groepNr = (id: string) => { const i = groep.uit.indexOf(id); const j = groep.erin.indexOf(id); return i >= 0 ? i + 1 : j >= 0 ? j + 1 : 0 }
+  const groepNr = (id: string) => nummerVan(groep, id)
+  const groepStijl = (nr: number) => nr > 0 ? paarStijl(nr - 1) : undefined
   const groepTik = (id?: string) => {
     const speler = spelers.find(s => s.id === id && s.meedoen && !s.isKeeper)
     if (!speler) return
-    const kant = speler.inVeld ? 'uit' : 'erin'
-    setGroep(g => {
-      const lijst = g[kant]
-      const nieuw = lijst.includes(speler.id) ? lijst.filter(x => x !== speler.id)
-        : lijst.length >= MAX_GROEP ? [...lijst.slice(0, MAX_GROEP - 1), speler.id] : [...lijst, speler.id]
-      return { ...g, [kant]: nieuw }
-    })
+    setGroep(g => tikSpeler(g, speler.inVeld ? 'uit' : 'erin', speler.id))
   }
-  const groepKlaar = groep.uit.length >= 2 && groep.uit.length === groep.erin.length
+  const groepParen = compleetParen(groep)
   const voerGroepUit = () => {
-    if (!groepKlaar) return
-    wisselGroep(groep.uit.map((uitId, i) => ({ uitId, inId: groep.erin[i] })))
+    if (!groepParen) return
+    wisselGroep(groepParen)
     tel('wissel-groep')
     groepLeeg()
   }
-  const volgendeGroep = (n: number) => {
-    const v = voorstelGroep(spelers, wisselingen, n, OPSTELLINGEN[opstelling])
-    if (v) { setGroep({ uit: v.uit, erin: v.erin }); tel(`groep-voorstel-${n}`) }
+  const maxGroep = Math.min(spelers.filter(s => s.inVeld && !s.isKeeper).length, spelers.filter(s => !s.inVeld && s.meedoen && !s.isKeeper).length)
+  const aantalN = Math.max(1, Math.min(groepN, maxGroep))
+  const volgendeGroep = () => {
+    const bezet = new Set(gekozenIds(groep))
+    const vrij = spelers.filter(s => !bezet.has(s.id))
+    const k = Math.min(vrij.filter(s => s.inVeld && !s.isKeeper).length, vrij.filter(s => !s.inVeld && s.meedoen && !s.isKeeper).length)
+    const v = k > 0 ? voorstelGroep(vrij, wisselingen, k, OPSTELLINGEN[opstelling]) : null
+    if (!v) return
+    setGroep(vulParen(groep, aantalN, v.uit, v.erin))
+    tel(`groep-voorstel-${aantalN}`)
   }
   type Selectie = { id: string; positie: Position; inVeld: boolean } | { leeg: Position }
   const [selectie, setSelectie] = useState<Selectie | null>(null)
@@ -121,6 +134,8 @@ export default function Dashboard({ naarInstellingen }: { naarInstellingen: () =
     <button key={sub.id} type="button"
       className={`substitute-item ${(selectie && 'id' in selectie && selectie.id === sub.id) || groepNr(sub.id) ? 'geselecteerd' : ''}`}
       data-nr={groepNr(sub.id) || undefined}
+      data-streep={groepNr(sub.id) > 5 || undefined}
+      style={groepStijl(groepNr(sub.id))}
       aria-pressed={(!!selectie && 'id' in selectie && selectie.id === sub.id) || groepNr(sub.id) > 0}
       disabled={!magBewerken} onClick={() => tik(sub.id)}>
 
@@ -191,6 +206,8 @@ export default function Dashboard({ naarInstellingen }: { naarInstellingen: () =
         key={pos}
         className={`player-slot ${pos === 'K' ? 'keeper' : ''} ${player ? kleuren[player.id] ?? '' : 'leeg'} ${(selectie && ('id' in selectie ? selectie.id === player?.id : selectie.leeg === pos)) || (player && groepNr(player.id)) ? 'geselecteerd' : ''}`}
         data-nr={(player && groepNr(player.id)) || undefined}
+        data-streep={(player && groepNr(player.id) > 5) || undefined}
+        style={player ? groepStijl(groepNr(player.id)) : undefined}
         onClick={() => tik(player?.id, player ? undefined : pos)}
         aria-pressed={(!!selectie && ('id' in selectie ? selectie.id === player?.id : selectie.leeg === pos)) || (!!player && groepNr(player.id) > 0)}
         disabled={!magBewerken}
@@ -212,22 +229,40 @@ export default function Dashboard({ naarInstellingen }: { naarInstellingen: () =
   }
 
   // Balk voor groep wisselen; staat ook onder de vouw bij de overige bankspelers
+  const ontb = ontbrekend(groep)
+  const gaTekst = groepParen ? `Wissel ${groepParen.length} ↔ ${groepParen.length}`
+    : !groepGekozen ? 'Kies spelers'
+    : `Kies nog ${[ontb.veld ? `${ontb.veld} veld` : '', ontb.bank ? `${ontb.bank} bank` : ''].filter(Boolean).join(' + ')}`
   const groepBalk = magBewerken && modus === 'groep' && (
     <div className="groep-balk">
-        {groepGekozen ? (
-          <>
-            <button type="button" className="btn btn-secondary groep-wis" onClick={groepLeeg} aria-label="Groepskeuze wissen">✕</button>
-            <button type="button" className="btn btn-primary groep-wissel" disabled={!groepKlaar} onClick={voerGroepUit}>
-              Wissel {groep.uit.length} ↔ {groep.erin.length}
-            </button>
-          </>
-        ) : (
-          <>
-            <button type="button" className="btn btn-secondary" disabled={!voorstelGroep(spelers, wisselingen, 2)} onClick={() => volgendeGroep(2)}>Volgende 2</button>
-            <button type="button" className="btn btn-secondary" disabled={!voorstelGroep(spelers, wisselingen, 3)} onClick={() => volgendeGroep(3)}>Volgende 3</button>
-          </>
-        )}
-      </div>
+      <button type="button" className="btn btn-secondary" disabled={aantalN <= 1} onClick={() => setGroepN(aantalN - 1)} aria-label="Eén paar minder">−</button>
+      <button type="button" className="btn btn-secondary groep-vul" disabled={maxGroep < 1} onClick={volgendeGroep}>Volgende {aantalN}</button>
+      <button type="button" className="btn btn-secondary" disabled={aantalN >= maxGroep} onClick={() => setGroepN(aantalN + 1)} aria-label="Eén paar meer">+</button>
+      <button type="button" className="btn btn-secondary" disabled={!groepGekozen} onClick={groepLeeg} aria-label="Groepskeuze wissen">✕</button>
+      <button type="button" className="btn btn-primary groep-wissel" disabled={!groepParen} onClick={voerGroepUit}>{gaTekst}</button>
+    </div>
+  )
+  // Lijst Uit → In: per paar een rij; ⇅ ruilt de invallers van twee rijen, ✕ haalt het paar weg
+  const naamVan = (id: string | null) => spelers.find(s => s.id === id)?.naam ?? '— kies'
+  const groepLijst = magBewerken && modus === 'groep' && groepGekozen && (
+    <div className="groep-lijst">
+      <h2>Uit → In</h2>
+      {parenNrs(groep).map(k => {
+        const u = groep.uit[k], e = groep.erin[k], buur = ruilPartner(groep, k)
+        return (
+          <div key={k} className="groep-rij">
+            <div className={`groep-par ${u && e ? '' : 'half'}`} data-streep={k > 4 || undefined} style={paarStijl(k)}>
+              <span className="groep-nr">{k + 1}</span>
+              <span className="groep-tekst"><span className={u ? '' : 'leeg'}>{naamVan(u)}</span> → <span className={e ? '' : 'leeg'}>{naamVan(e)}</span></span>
+            </div>
+            <button type="button" className="btn btn-secondary groep-knop" disabled={buur === null}
+              onClick={() => buur !== null && setGroep(ruilInvallers(groep, k, buur))}
+              aria-label={buur === null ? 'Geen volgend paar om mee te ruilen' : `Ruil invallers van paar ${k + 1} en ${buur + 1}`}>⇅</button>
+            <button type="button" className="btn btn-secondary groep-knop" onClick={() => setGroep(haalPaarWeg(groep, k))} aria-label={`Paar ${k + 1} weghalen`}>✕</button>
+          </div>
+        )
+      })}
+    </div>
   )
 
   return (
@@ -292,7 +327,7 @@ export default function Dashboard({ naarInstellingen }: { naarInstellingen: () =
             {magBewerken && <button type="button" className="wissel-modus-icoon" data-modus={modus}
               aria-pressed={modus !== 'wissel'}
               aria-label={modus === 'verplaats' ? 'Alleen verplaatsen actief, tik voor wisselen' : modus === 'groep' ? 'Groep wisselen actief, tik voor één keer verplaatsen' : 'Wisselen actief, tik voor groep wisselen'}
-              title={modus === 'verplaats' ? 'Alleen verplaatsen (eenmalig)' : modus === 'groep' ? 'Groep wisselen (2 of 3 tegelijk)' : 'Wisselen; tik voor groep of verplaatsen'}
+              title={modus === 'verplaats' ? 'Alleen verplaatsen (eenmalig)' : modus === 'groep' ? 'Groep wisselen (meerdere paren tegelijk)' : 'Wisselen; tik voor groep of verplaatsen'}
               onClick={() => { setModus(modus === 'wissel' ? 'groep' : modus === 'groep' ? 'verplaats' : 'wissel'); kies(null); groepLeeg() }}>
               <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 {modus === 'wissel'
@@ -310,10 +345,15 @@ export default function Dashboard({ naarInstellingen }: { naarInstellingen: () =
     </div>
 
     {/* Bewust onder de vouw: alleen bereikbaar door te scrollen, zodat je er niet per ongeluk op tikt */}
-    {wisselsEronder.length > 0 && (
+    {(wisselsEronder.length > 0 || groepLijst) && (
       <div className="wissels-eronder-blok">
-        <div className="substitutes-list wissels-eronder">{wisselsEronder.map(wisselTegel)}</div>
-        {groepBalk}
+        {wisselsEronder.length > 0 && (
+          <>
+            <div className="substitutes-list wissels-eronder">{wisselsEronder.map(wisselTegel)}</div>
+            {groepBalk}
+          </>
+        )}
+        {groepLijst}
       </div>
     )}
 

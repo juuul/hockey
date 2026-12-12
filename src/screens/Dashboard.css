@@ -540,28 +540,59 @@
 }
 .wissel-label i { position: absolute; left: 0; bottom: 0; height: 3px; background: #93c5fd; }
 
-/* Groep wisselen: genummerde ring per gekozen speler (nummer = paar) en balk met voorstel en uitvoeren */
+/* Groep wisselen: elk paar een eigen ring + nummer (geen opvulkleur), balk met Volgende n en de lijst Uit → In */
 .substitute-item { position: relative; }
+.player-slot.geselecteerd[data-nr] {
+  outline: none;
+  box-shadow: 0 0 0 5px var(--pc), 0 0 0 8px #0b1f17aa;
+}
+.substitute-item.geselecteerd[data-nr] {
+  outline: none;
+  box-shadow: 0 0 0 4px var(--pcb);
+}
+.player-slot.geselecteerd[data-nr][data-streep] { box-shadow: none; outline: 5px dashed var(--pc); outline-offset: 2px; }
+.substitute-item.geselecteerd[data-nr][data-streep] { box-shadow: none; outline: 4px dashed var(--pcb); outline-offset: 0; }
 .player-slot.geselecteerd[data-nr]::after,
-.substitute-item.geselecteerd[data-nr]::after { content: attr(data-nr); font-size: 16px; }
 .substitute-item.geselecteerd[data-nr]::after {
   content: attr(data-nr);
   position: absolute;
-  top: -7px;
-  right: -4px;
-  width: 25px;
-  height: 25px;
+  top: -14px;
+  right: -10px;
+  width: auto;
+  min-width: 30px;
+  height: 30px;
   display: grid;
   place-items: center;
   border-radius: 50%;
-  border: 2px solid #27456c;
-  background: #bed6ff;
-  color: #0c355f;
+  border: 2px solid #fff;
+  background: var(--pc);
+  color: var(--ct);
+  font-size: 22px;
   font-weight: 800;
+  line-height: 1;
   pointer-events: none;
+  z-index: 2;
 }
+.substitute-item.geselecteerd[data-nr]::after { top: -12px; background: var(--pcb); color: var(--ctb); }
 .wissel-modus-icoon[data-modus="groep"] { background: #bed6ff; color: #0c355f; border-color: #3b82f6; }
-.groep-balk { display: flex; gap: 6px; margin-top: 6px; }
-.groep-balk .btn { min-height: 52px; padding: 4px 6px; white-space: nowrap; }
-.groep-balk .groep-wis { flex: 0 0 64px; }
-.wissels-eronder-blok .groep-balk { margin: 6px 6px 0; }
+.groep-balk { display: grid; grid-template-columns: 60px minmax(0, 1fr) 60px 60px; gap: 6px; margin-top: 8px; }
+.groep-balk .btn { min-height: 60px; padding: 0 4px; white-space: nowrap; font-size: var(--base-readable-size); }
+.groep-balk .groep-wissel { grid-column: 1 / 5; }
+.wissels-eronder-blok .groep-balk { margin: 8px 6px 0; }
+.groep-lijst { display: grid; gap: 6px; margin: 8px 6px 0; }
+.groep-lijst h2 { margin: 2px 0 0; font-size: var(--base-readable-size); color: var(--tekst-2); }
+.groep-rij { display: grid; grid-template-columns: minmax(0, 1fr) 60px 60px; gap: 6px; }
+.groep-par {
+  display: flex; align-items: center; gap: 6px; min-height: 60px; padding: 0 6px;
+  border-radius: 12px; background: var(--vlak); color: var(--tekst);
+  border: 4px solid var(--pcb); font-weight: 700; min-width: 0; font-size: var(--base-readable-size);
+}
+.groep-par[data-streep] { border-style: dashed; }
+.groep-nr {
+  flex: none; min-width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--pcb); color: var(--ctb); font-size: 22px; font-weight: 800;
+}
+.groep-tekst { overflow-wrap: anywhere; line-height: 1.15; }
+.groep-tekst .leeg { color: var(--tekst-zacht); font-weight: 600; }
+.groep-knop { min-height: 60px; padding: 0; font-size: 26px; }
+.groep-knop:disabled { opacity: .3; }
