@@ -164,3 +164,5 @@ C niet doen.
 
 ### Keuze Juliaan (ronde 2)
 Limiet weg + optie A (parenlijst "Uit → In" met ruilknop) + paarkleur op de ringen op het veld.
+- Paren blijven vast: bij deselecteren verandert geen ander paar van nummer of kleur; alleen die plek komt vrij en de partner wacht op een nieuwe koppeling.
+- Een nieuwe keuze koppelt aan het laagste vrije nummer: eerst een paar met een open plek aan die kant (laagste nummer), anders een nieuw paar met het laagste ongebruikte nummer. Geldt ook voor ✕, ⇅ en "Volgende n"; "Wissel n ↔ n" pas als alle paren compleet zijn.
