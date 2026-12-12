@@ -16,9 +16,11 @@ uitvoer: `docs/ANALYSE-teamkeuze-groepswissels.md`
 
 ## Stap 2 — Bouw (pas na "bouw")
 
+Agentkeuze: zo licht als kan, een zware agent is duur. Opus alleen voor ontwerp/analyse; bouwen met Sonnet; mechanisch werk (docs, tekst) met Haiku.
+
 ### Taak 2: teamkeuze in Programma
 agent: general-purpose (Sonnet)
-  > Bouw de gekozen oplossing voor wens A uit `docs/ANALYSE-teamkeuze-groepswissels.md`. Volg de werkwijze in `CLAUDE.md` (typecheck, build test, browsercheck via vite preview, `python3 server/tests/regressie.py` = REGRESSIE_OK). Werk `CLAUDE.md` en `docs/functionaliteit.md` bij. Commit en push naar `test`, controleer de deploy.
+  > Bouw de gekozen oplossing voor wens A (zie 'Keuze Juliaan (wens A)': teamkeuze uit Mijn teams) uit `docs/ANALYSE-teamkeuze-groepswissels.md`. Volg de werkwijze in `CLAUDE.md` (typecheck, build test, browsercheck via vite preview, `python3 server/tests/regressie.py` = REGRESSIE_OK). Werk `CLAUDE.md` en `docs/functionaliteit.md` bij. Commit en push naar `test`, controleer de deploy.
 
 ### Taak 3: wissels als groepje
 agent: general-purpose (Sonnet)
