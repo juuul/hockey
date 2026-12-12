@@ -486,15 +486,16 @@
 /* Op volle rijen blijft zoveel mogelijk breedte over voor de volledige naam. */
 .field-row.rij-4 .player-slot { padding: 4px; }
 
-.substitutes-list.met-modus { grid-template-columns: repeat(2, minmax(0, 1fr)) 44px; align-items: center; }
+.klok-met-modus { flex: 0 0 auto; display: flex; gap: 6px; align-items: stretch; }
+.klok-met-modus .klok-regel { flex: 1 1 auto; min-width: 0; }
 .wissel-modus-icoon {
-  grid-column: 3;
-  width: 44px;
-  min-height: 48px;
+  flex: 0 0 56px;
+  width: 56px;
+  min-height: 60px;
   display: grid;
   place-items: center;
   padding: 0;
-  border: 1px solid var(--rand-sterk);
+  border: 2px solid var(--rand-sterk);
   border-radius: 10px;
   background: var(--vlak);
   color: var(--blauw-tekst);
@@ -578,3 +579,10 @@
 .groep-balk { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 6px; margin-top: 6px; }
 .groep-balk .btn { min-height: 52px; padding: 0 4px; white-space: nowrap; font-size: var(--base-readable-size); }
 .wissels-eronder-blok .groep-balk { margin: 8px 6px 0; }
+/* Klokregel met wisselstand ernaast: klokknoppen iets smaller zodat de tijd vrij blijft */
+.klok-met-modus .wissel-modus-icoon { flex-basis: 52px; width: 52px; }
+.klok-met-modus .klok-regel { gap: 4px; padding: 4px 4px 4px 8px; }
+.klok-met-modus .klok-bediening { gap: 2px; }
+.klok-met-modus .klok-bediening button { width: 38px; }
+.klok-met-modus .klok-bediening .klok-undo { margin-left: 4px; }
+.klok-met-modus .klok-regel-tekst strong { font-size: max(22px, calc(var(--base-readable-size) - 2px)); }

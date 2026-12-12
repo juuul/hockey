@@ -260,7 +260,24 @@ export default function Dashboard({ naarInstellingen }: { naarInstellingen: () =
             <span className="afgelopen-scorers">{huidigeScorers.map(s => `⚽ ${s.naam}${s.aantal > 1 ? ` ${s.aantal}` : ''}`).join(' · ')}</span>
           )}
         </div>
-      ) : <KlokRegel />}
+      ) : (
+        <div className="klok-met-modus">
+          <KlokRegel />
+          {magBewerken && <button type="button" className="wissel-modus-icoon" data-modus={modus}
+            aria-pressed={modus !== 'wissel'}
+            aria-label={modus === 'verplaats' ? 'Alleen verplaatsen actief, tik voor wisselen' : modus === 'groep' ? 'Groep wisselen actief, tik voor één keer verplaatsen' : 'Wisselen actief, tik voor groep wisselen'}
+            title={modus === 'verplaats' ? 'Alleen verplaatsen (eenmalig)' : modus === 'groep' ? 'Groep wisselen (meerdere paren tegelijk)' : 'Wisselen; tik voor groep of verplaatsen'}
+            onClick={() => { setModus(modus === 'wissel' ? 'groep' : modus === 'groep' ? 'verplaats' : 'wissel'); kies(null); groepLeeg() }}>
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            {modus === 'wissel'
+              ? <path d="m3 8 4-4 4 4M7 4v16m6-4 4 4 4-4M17 20V4" />
+              : modus === 'groep'
+                ? <path d="M3 6h8M3 12h8M3 18h8M14 8l3-3 3 3M17 5v7M14 16l3 3 3-3M17 19v-7" />
+                : <path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3" />}
+          </svg>
+          </button>}
+        </div>
+      )}
 
       <div className="field-container">
         <svg className="field-lines" viewBox="0 0 320 400" preserveAspectRatio="none" aria-hidden="true">
@@ -285,21 +302,8 @@ export default function Dashboard({ naarInstellingen }: { naarInstellingen: () =
       {/* Wisselspelers */}
       {(wisselsInBeeld.length > 0 || magBewerken) && (
         <div className="substitutes-section">
-          <div className={`substitutes-list ${magBewerken ? 'met-modus' : ''}`}>
+          <div className="substitutes-list">
             {wisselsInBeeld.map(wisselTegel)}
-            {magBewerken && <button type="button" className="wissel-modus-icoon" data-modus={modus}
-              aria-pressed={modus !== 'wissel'}
-              aria-label={modus === 'verplaats' ? 'Alleen verplaatsen actief, tik voor wisselen' : modus === 'groep' ? 'Groep wisselen actief, tik voor één keer verplaatsen' : 'Wisselen actief, tik voor groep wisselen'}
-              title={modus === 'verplaats' ? 'Alleen verplaatsen (eenmalig)' : modus === 'groep' ? 'Groep wisselen (meerdere paren tegelijk)' : 'Wisselen; tik voor groep of verplaatsen'}
-              onClick={() => { setModus(modus === 'wissel' ? 'groep' : modus === 'groep' ? 'verplaats' : 'wissel'); kies(null); groepLeeg() }}>
-              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                {modus === 'wissel'
-                  ? <path d="m3 8 4-4 4 4M7 4v16m6-4 4 4 4-4M17 20V4" />
-                  : modus === 'groep'
-                    ? <path d="M3 6h8M3 12h8M3 18h8M14 8l3-3 3 3M17 5v7M14 16l3 3 3-3M17 19v-7" />
-                    : <path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3" />}
-              </svg>
-            </button>}
           </div>
           {wisselsEronder.length === 0 && groepBalk}
         </div>
