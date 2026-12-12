@@ -358,3 +358,24 @@ a.prog-locatie:focus-visible { outline: 2px solid var(--rand-blauw); outline-off
   padding-top: 8px;
   margin-top: 8px;
 }
+
+/* Teamkeuze bovenaan Programma */
+.prog-teamknop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 60px;
+  padding: 4px 16px;
+  border: 2px solid var(--rand-blauw);
+  border-radius: 10px;
+  background: var(--vlak-blauw);
+  color: var(--blauw-tekst);
+  font-family: inherit;
+  font-size: var(--base-readable-size);
+  text-align: left;
+  cursor: pointer;
+}
+.prog-teamknop span:first-child { display: flex; flex-direction: column; min-width: 0; }
+.prog-teamknop small { font-size: var(--base-readable-size); color: var(--tekst-zacht); line-height: 1.1; }
+.prog-teamknop strong { font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }

@@ -17,7 +17,7 @@ import { useHockey } from '../context/HockeyContext'
 import { useAccount } from '../context/AccountContext'
 import { isZaal, NIET_NODIG, ProgrammaItem } from '../types'
 import { eigenHal, opDatumEnTijd, perDag, postcode, taakItem } from '../zaaldag'
-import { foutTekst, pb, type TeamInstellingen } from '../server'
+import { foutTekst, pb, type Team, type TeamInstellingen } from '../server'
 import { datumTekst, vandaag } from '../historie'
 import { pbId } from '../sync'
 import { tel } from '../statistiek'
@@ -39,8 +39,9 @@ const LEEG_ITEM = (inst: TeamInstellingen, profiel: string): ProgrammaItem => {
 // Tabblad Programma: wedstrijden met tijden, fruit en spelbegeleiding. Beurten van je eigen kind(eren) vallen op
 export default function Programma({ naarDashboard }: { naarDashboard: () => void }) {
   const { programma, bewaarProgramma, clubs, magBeheren: magBewerken, wedstrijd, zetWedstrijd, allesResetten, score, timer, wedstrijden, afgesloten, spelvorm } = useHockey()
-  const { teamInstellingen, actiefTeam } = useAccount()
+  const { teamInstellingen, actiefTeam, teams, actiefTeamId, kiesTeam, gebruiker } = useAccount()
   const profiel = begeleidingProfiel(spelvorm, actiefTeam?.naam, actiefTeam?.expand?.officieelTeam?.spelvorm)
+  const [teamLijstOpen, setTeamLijstOpen] = useState(false)
   // Voor de checklist van een nieuwe beheerder: programma is bekeken
   useEffect(() => { programmaGezien(actiefTeam?.id ?? null) }, [actiefTeam?.id])
   // Zaal: wedstrijden per dag op één kaart; de hal (eigen hal of elders) staat bovenaan
@@ -145,7 +146,13 @@ export default function Programma({ naarDashboard }: { naarDashboard: () => void
 
   return (
     <div className="programma">
-
+      {gebruiker && teams.length > 1 && <>
+        <button className="prog-teamknop" type="button" aria-haspopup="dialog" onClick={() => setTeamLijstOpen(true)}>
+          <span><small>Team</small><strong>{actiefTeam?.naam ?? 'Kies team'}</strong></span>
+          <span aria-hidden="true">▾</span>
+        </button>
+        {teamLijstOpen && <TeamLijst teams={teams} actiefId={actiefTeamId} kies={id => { if (id !== actiefTeamId) { kiesTeam(id); tel('team-gekozen') } setTeamLijstOpen(false) }} onClose={() => setTeamLijstOpen(false)} />}
+      </>}
       {bronLink && <div className="prog-filters"><a className="btn btn-secondary" href={bronLink} target="_blank" rel="noreferrer">Wedstrijdprogramma</a></div>}
       <div className="prog-filters">
         <button className={`prog-filter ${toonGeweest ? 'actief' : ''}`} onClick={() => setToonGeweest(!toonGeweest)} aria-pressed={toonGeweest}>
@@ -201,6 +208,27 @@ function useClubPostcode(clubBronId?: string) {
     return () => { actief = false }
   }, [clubBronId])
   return code
+}
+
+// Teamkeuze in Programma: alle teams uit Mijn teams; het tabblad blijft Programma
+function TeamLijst({ teams, actiefId, kies, onClose }: { teams: Team[]; actiefId: string | null; kies: (id: string) => void; onClose: () => void }) {
+  useTerug(true, onClose)
+  return (
+    <div className="modal show" onClick={onClose}>
+      <div className="modal-content" role="dialog" aria-label="Kies team" onClick={e => e.stopPropagation()}>
+        <div className="modal-title">Kies team</div>
+        <div className="modal-options">
+          {teams.map(t => (
+            <button key={t.id} className={`modal-option${t.id === actiefId ? " selected" : ""}`} type="button" aria-pressed={t.id === actiefId} onClick={() => kies(t.id)}>
+              <span className="modal-option-name">{t.naam}</span>
+              <span className="modal-option-place">{[t.expand?.officieelTeam?.spelvorm, t.id === actiefId ? '✓ Actief' : ''].filter(Boolean).join(' · ')}</span>
+            </button>
+          ))}
+        </div>
+        <div className="modal-actions"><button className="btn btn-secondary" type="button" onClick={onClose}>Sluiten</button></div>
+      </div>
+    </div>
+  )
 }
 
 function ProgrammaModal({ start, clubPostcode = null, onClose }: { start: ProgrammaItem; clubPostcode?: string | null; onClose: () => void }) {
